@@ -1,0 +1,16 @@
+{
+  "name": "Mapa přírody",
+  "short_name": "Mapa přírody",
+  "description": "Kde a kdy uvidět zvířata, rostliny, akce a zajímavá místa – s vlastním zápisníkem.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b4f63",
+  "theme_color": "#0b4f63",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

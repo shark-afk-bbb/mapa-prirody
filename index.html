@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa přírody</title>
+<meta name="description" content="Mapa světa pro plánování cest podle měsíců: zvířata, rostliny, akce, zajímavá místa a zápisník zajímavostí.">
+<meta name="theme-color" content="#0b4f63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mapa přírody">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#0c1a22);--ink:light-dark(#10232c,#e7eef0);--mut:light-dark(#5b6d74,#9db1b8);--line:light-dark(#dfe3de,#21363f);--panel:light-dark(#ffffff,#11242e);--acc:#0b6e8a;--zaj:#7b4fd6;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,h3,h4{line-height:1.15;margin:0;font-weight:650}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{padding:calc(10px + var(--st)) 14px 8px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+.top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(20px,3vw,28px)}
+#sub{margin:2px 0 0;color:var(--mut);font-size:13px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:8px 12px;font-weight:600;font-size:15px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.on{background:var(--ink);color:var(--bg)}
+#sync{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+#sync b{width:8px;height:8px;border-radius:50%;background:#9aa;display:inline-block}
+#sync.ok b{background:#17955a}#sync.wait b{background:#e89a00}#sync.err b{background:#c0233f}
+.months{display:flex;gap:4px;margin-top:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:2px;scrollbar-width:none}
+.months::-webkit-scrollbar{display:none}
+.months button{flex:1 0 54px;scroll-snap-align:start;border:1px solid var(--line);background:transparent;border-radius:10px;min-height:46px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:14px;font-weight:600}
+.months button small{font-weight:500;font-size:12px;color:var(--mut)}
+.months button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.months button[aria-pressed=true] small{color:inherit;opacity:.8}
+
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.mapwrap{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#b9dbe6}
+#pickHint{position:absolute;z-index:500;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;pointer-events:none;white-space:nowrap}
+.picking #map,.picking .leaflet-interactive{cursor:crosshair!important}
+
+#gbifBar{position:absolute;z-index:1050;left:10px;right:60px;top:10px;max-width:460px;background:var(--panel);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.18);padding:10px}
+#gbifBar input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px}
+#gbifSug{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto}
+#gbifSug button{width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:8px;min-height:44px}
+#gbifSug button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#gbifSug i{color:var(--mut);font-size:14px}
+#gbifInfo{font-size:13px;color:var(--mut);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#gbifInfo button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:36px;padding:2px 10px;font-size:13px;font-weight:600}
+
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel);min-height:0}
+.grip{display:none}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);flex:none}
+.tabs button{border:0;border-bottom:3px solid transparent;background:transparent;min-height:48px;font-weight:600;font-size:15px;color:var(--mut)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.filters{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;gap:8px;flex:none}
+.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.types button{border:2px solid var(--line);background:transparent;border-radius:10px;min-height:44px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px}
+.types button b{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.types button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row select,.row input{flex:1 1 140px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.chk input{width:20px;height:20px}
+.status{font-size:13px;color:var(--mut);padding:6px 14px}
+.scrollp{overflow:auto;flex:1;-webkit-overflow-scrolling:touch;padding-bottom:var(--sb)}
+#list{list-style:none;margin:0;padding:4px 8px 20px}
+#list li>button{width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:9px 8px;display:grid;grid-template-columns:14px minmax(0,1fr);gap:2px 10px;align-items:start}
+#list li>button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none}
+#list .nm{font-weight:600;line-height:1.3}
+#list .lt,#list .mo{grid-column:2;font-size:13px;color:var(--mut)}
+#list .lt{font-style:italic}
+.nc{color:var(--zaj);font-weight:600}
+.empty{padding:20px 14px;color:var(--mut);font-size:15px}
+.months button.multi{flex:1 0 74px;font-size:12px;font-weight:600;color:var(--mut)}
+.months button.multi[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.months button.sel2{background:color-mix(in srgb,var(--ink) 80%,transparent);color:var(--bg);border-color:var(--ink)}
+#trip{padding:10px 12px 24px;display:grid;gap:8px}
+.tr-top,.tr-acts{display:flex;gap:6px;flex-wrap:wrap}
+.tr-top select{flex:1 1 150px}
+#trip select,#trip input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px}
+.sm{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:6px 12px;font-weight:600;font-size:14px}
+.sm.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#tripStops{list-style:none;margin:0;padding:0;counter-reset:s}
+#tripStops li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#tripStops li::before{counter-increment:s;content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700}
+#tripStops .nm{font-weight:600;line-height:1.25;border:0;background:transparent;text-align:left;padding:0}
+#tripStops .km{font-size:12px;color:var(--mut)}
+#tripStops .ctl{display:flex;gap:2px}
+#tripStops .ctl button,#tripStops .ctl a{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-width:36px;min-height:36px;font-size:14px;display:grid;place-items:center;color:inherit;text-decoration:none}
+#tripSum{font-size:14px}
+#tripSum a{color:var(--acc);font-weight:600}
+.tr-h{font-size:15px;margin-top:10px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+#nearList{list-style:none;margin:0;padding:0}
+#nearList li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+#nearList .nm{flex:1;border:0;background:transparent;text-align:left;padding:0;font-weight:600}
+#nearList .km{font-size:13px;color:var(--mut);white-space:nowrap}
+#nearList .add{min-width:44px}
+.stopnum{background:var(--ink);color:var(--bg);border:2px solid #fff;border-radius:50%;width:24px!important;height:24px!important;margin:-12px 0 0 -12px!important;display:grid;place-items:center;font:700 12px/1 -apple-system,sans-serif}
+.me-dot{background:#1a73e8;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgb(26 115 232/.25)}
+.mp.tp{grid-template-columns:repeat(3,minmax(0,1fr))}
+#notes{list-style:none;margin:0;padding:4px 12px 20px}
+#notes>li{padding:12px 0;border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:0;font-weight:650;text-align:left;font-size:15px;min-height:32px}
+.hd .dot{margin-top:0}
+.note{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.note p{margin:0;white-space:pre-wrap;font-size:15px}
+.note .src{font-size:13px;color:var(--mut);margin-top:4px}
+.note a,.pop a{color:var(--acc)}
+.note .tg{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);margin-bottom:2px}
+.note .ne{border:0;background:transparent;color:var(--acc);font-size:13px;font-weight:600;padding:4px 0;min-height:32px}
+
+.leaflet-container{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+.leaflet-popup-content{margin:14px 16px;min-width:220px}
+.pop h3{font-size:17px;margin-bottom:2px}
+.pop .lt{font-style:italic;color:var(--mut);font-size:14px}
+.pop .tags{font-size:13px;color:var(--mut);margin:6px 0}
+.pop .bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:8px 0 4px}
+.pop .bar span{font-size:10px;text-align:center;padding:3px 0;border-radius:3px;background:var(--line);color:var(--mut)}
+.pop .bar span.y{background:var(--c);color:#fff}
+.pop .bar span.now{outline:2px solid var(--ink)}
+.pop p{margin:6px 0}
+.pop .pn{max-height:220px;overflow:auto;margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
+.pop .pn h4{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.pop .pa{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pop .pa button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:38px;padding:4px 10px;font-size:13px;font-weight:600}
+.pop .pa button.del{color:#c0233f}
+
+@media(max-width:900px){
+  main{grid-template-columns:1fr;position:relative}
+  aside{position:absolute;left:0;right:0;bottom:0;z-index:1100;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgb(0 0 0/.15);height:min(70dvh,620px);transform:translateY(calc(100% - 52px - var(--sb)));transition:transform .25s}
+  aside.open{transform:none}
+  .grip{display:block;border:0;background:transparent;height:14px;flex:none;position:relative}
+  .grip::after{content:"";position:absolute;left:50%;top:5px;width:40px;height:5px;border-radius:3px;background:var(--line);transform:translateX(-50%)}
+  .tabs button{min-height:38px}
+  .leaflet-bottom{bottom:calc(56px + var(--sb))}
+  #gbifBar{right:56px}
+}
+@media(max-width:560px){.btn{padding:8px 10px;font-size:14px}header h1{font-size:19px}#sub{display:none}}
+
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(16px + var(--st))}
+.dlg{background:var(--panel);color:var(--ink);border-radius:16px;width:min(560px,100%);max-height:calc(100dvh - 32px - var(--st));overflow:auto;padding:20px}
+.dlg h2{font-size:21px;margin-bottom:10px}
+.dlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.dlg input,.dlg select,.dlg textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
+.dlg textarea{min-height:80px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.mp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.mp button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:14px;font-weight:600}
+.mp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.da{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.natonly.off{display:none}
+.linkbtn{border:0;background:transparent;color:var(--acc);font-weight:600;font-size:14px;padding:6px 0;min-height:36px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div>
+      <h1 id="headline">Mapa přírody</h1>
+      <p id="sub">Zvířata, rostliny, akce, místa a zajímavosti podle měsíce</p>
+    </div>
+    <div class="acts">
+      <button class="btn pri" id="addBtn">+ Přidat</button>
+      <button class="btn" id="gbifBtn" title="Skutečné výskyty druhu z databáze GBIF">Výskyty</button>
+      <button class="btn" id="acctBtn">Účet</button>
+      <button class="btn" id="dataBtn">Data</button>
+    </div>
+  </div>
+  <div class="months" id="months" role="group" aria-label="Měsíc"></div>
+</header>
+
+<main>
+  <div class="mapwrap">
+    <div id="map" aria-label="Mapa světa"></div>
+    <div id="pickHint" class="hide">Klepni do mapy, kam bod patří</div>
+    <div id="gbifBar" class="hide">
+      <input id="gbifQ" type="search" placeholder="Druh česky nebo latinsky, např. dudek" autocomplete="off" aria-label="Hledat druh v GBIF">
+      <ul id="gbifSug"></ul>
+      <div id="gbifInfo" class="hide"></div>
+    </div>
+  </div>
+  <aside id="sheet">
+    <button class="grip" id="grip" aria-label="Rozbalit seznam"></button>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabMap" aria-selected="true">Podle měsíce</button>
+      <button role="tab" id="tabNotes" aria-selected="false">Zápisník</button>
+      <button role="tab" id="tabTrip" aria-selected="false">Okruh</button>
+    </div>
+    <div class="filters">
+      <div class="types" id="types"></div>
+      <div class="row">
+        <select id="fGroup" aria-label="Skupina">
+          <option value="">Všechny skupiny</option>
+          <option value="savci">Savci</option><option value="ptaci">Ptáci</option><option value="more">Mořský život</option>
+          <option value="plazi">Plazi a obojživelníci</option><option value="ryby">Ryby</option><option value="hmyz">Hmyz a bezobratlí</option><option value="rostliny">Rostliny a houby</option>
+        </select>
+        <select id="fHab" aria-label="Prostředí">
+          <option value="">Všechna prostředí</option>
+          <option value="vzduch">Ve vzduchu</option><option value="stromy">Na stromech</option><option value="zeme">Na zemi</option><option value="voda">U vody, na vodě</option><option value="podvodou">Pod vodou</option>
+        </select>
+      </div>
+      <div class="row"><input type="search" id="q" placeholder="Hledat v názvech i zápiscích" aria-label="Hledat"></div>
+      <div class="row"><select id="fTag" aria-label="Téma"><option value="">Všechna témata</option></select></div>
+      <label class="chk" id="ghostRow"><input type="checkbox" id="ghost"> Ukázat šedě i to, co tento měsíc není</label>
+    </div>
+    <div class="status" id="status">Načítám…</div>
+    <div class="scrollp">
+      <ul id="list"></ul>
+      <ul id="notes" class="hide"></ul>
+      <div id="trip" class="hide">
+        <div class="tr-top">
+          <select id="tripSel" aria-label="Uložené okruhy"></select>
+          <button class="sm" id="tripNew">Nový</button>
+        </div>
+        <input id="tripName" aria-label="Název okruhu" placeholder="Název okruhu, např. Island – sever">
+        <div class="tr-acts">
+          <button class="sm" id="tripMe">Moje poloha jako start</button>
+          <button class="sm" id="tripSort">Seřadit nejkratší cestou</button>
+        </div>
+        <p class="hint" id="tripStart"></p>
+        <ol id="tripStops"></ol>
+        <div id="tripSum"></div>
+        <h4 class="tr-h">V okolí <select id="nearKm" aria-label="Okruh vzdálenosti"><option value="10">do 10 km</option><option value="30">do 30 km</option><option value="50" selected>do 50 km</option><option value="100">do 100 km</option><option value="300">do 300 km</option></select></h4>
+        <p class="hint" id="nearFrom"></p>
+        <ul id="nearList"></ul>
+        <button class="sm hide" id="tripDel" style="color:#c0233f;margin:16px 0">Smazat tento okruh</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="ov hide" id="formOv" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <form class="dlg" id="form">
+    <h2 id="formTitle">Nový bod</h2>
+    <label for="fType">Typ</label>
+    <select id="fType"><option value="priroda">Zvíře nebo rostlina</option><option value="akce">Akce, festival</option><option value="misto">Zajímavé místo</option><option value="zajimavost">Zajímavost, historie, příběh</option></select>
+    <label for="fName">Název (česky)</label>
+    <input id="fName" required placeholder="např. Rorýs obecný">
+    <div class="natonly" id="natBox">
+      <label for="fLatin">Latinský název</label>
+      <input id="fLatin" placeholder="např. Apus apus">
+      <div class="g2">
+        <div><label for="fG">Skupina</label><select id="fG"></select></div>
+        <div><label for="fH">Prostředí</label><select id="fH"></select></div>
+      </div>
+    </div>
+    <label>Témata</label>
+    <div class="mp tp" id="fTopics"></div>
+    <label>Měsíce</label>
+    <div class="mp" id="fMonths"></div>
+    <p class="hint">Nic nevybráno = celoročně.</p>
+    <div class="g2">
+      <div><label for="fLat">Zeměpisná šířka</label><input id="fLat" inputmode="decimal" required></div>
+      <div><label for="fLng">Zeměpisná délka</label><input id="fLng" inputmode="decimal" required></div>
+    </div>
+    <label for="fNote">Krátký popis</label>
+    <textarea id="fNote" placeholder="Kde přesně, kdy nejlépe, praktické tipy… Delší zajímavosti patří do zápisníku."></textarea>
+    <label for="fLink">Odkaz (https://…)</label>
+    <input id="fLink" type="url" placeholder="https://">
+    <div class="da">
+      <button type="button" class="btn" id="fCancel">Zrušit</button>
+      <button type="submit" class="btn pri">Uložit</button>
+    </div>
+  </form>
+</div>
+
+<div class="ov hide" id="noteOv" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+  <form class="dlg" id="noteForm">
+    <h2 id="noteTitle">Nová zajímavost</h2>
+    <p class="hint" id="noteFor"></p>
+    <label for="nTag">Téma</label>
+    <select id="nTag"></select>
+    <label for="nText">Co jsem se dozvěděla</label>
+    <textarea id="nText" required style="min-height:150px" placeholder="Např. jak tu žila dávná civilizace, zvláštnost chování druhu, legenda o místě…"></textarea>
+    <button type="button" class="linkbtn" id="nWiki">Vložit shrnutí z Wikipedie</button>
+    <label for="nSrc">Kde jsem to četla</label>
+    <input id="nSrc" placeholder="Kniha, článek, dokument, průvodce… (název, autor, strana)">
+    <label for="nLink">Odkaz na zdroj (https://…)</label>
+    <input id="nLink" type="url" placeholder="https://">
+    <div class="da">
+      <button type="button" class="btn hide" id="nDel" style="margin-right:auto;color:#c0233f">Smazat</button>
+      <button type="button" class="btn" id="nCancel">Zrušit</button>
+      <button type="submit" class="btn pri">Uložit</button>
+    </div>
+  </form>
+</div>
+
+<div class="ov hide" id="acctOv" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+  <form class="dlg" id="acctForm">
+    <h2 id="acctTitle">Účet a synchronizace</h2>
+    <p class="hint" id="acctInfo"></p>
+    <div id="acctLogin">
+      <label for="aEmail">E-mail</label>
+      <input id="aEmail" type="email" autocomplete="username" required>
+      <label for="aPass">Heslo</label>
+      <input id="aPass" type="password" autocomplete="current-password" minlength="6" required>
+      <p class="hint" id="acctMsg"></p>
+      <div class="da">
+        <button type="button" class="btn" id="aSignup">Vytvořit účet</button>
+        <button type="submit" class="btn pri">Přihlásit</button>
+      </div>
+    </div>
+    <div id="acctIn" class="hide">
+      <p id="acctWho"></p>
+      <p class="hint" id="acctMsg2"></p>
+      <div class="da">
+        <button type="button" class="btn" id="aOut">Odhlásit</button>
+        <button type="button" class="btn pri" id="aSync">Synchronizovat teď</button>
+      </div>
+    </div>
+    <div class="da"><button type="button" class="btn" id="acctClose">Zavřít</button></div>
+  </form>
+</div>
+
+<div class="ov hide" id="dataOv" role="dialog" aria-modal="true" aria-labelledby="dataTitle">
+  <div class="dlg">
+    <h2 id="dataTitle">Data mapy</h2>
+    <p class="hint">Záloha všech bodů a zápisků. Sem můžeš také vložit data zkopírovaná z dřívější verze mapy a importovat je.</p>
+    <textarea id="dataTxt" style="min-height:200px;font-size:13px;font-family:ui-monospace,monospace" aria-label="Data JSON"></textarea>
+    <p class="hint" id="dataMsg"></p>
+    <div class="da">
+      <button type="button" class="btn" id="dlBtn">Stáhnout zálohu</button>
+      <button type="button" class="btn" id="copyBtn">Kopírovat</button>
+      <button type="button" class="btn" id="impBtn">Importovat vložené</button>
+      <button type="button" class="btn pri" id="dataClose">Zavřít</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
