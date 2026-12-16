@@ -89,8 +89,8 @@ const v = ui.view; map.setView(v ? [v[0],v[1]] : [25,10], v ? v[2] : 2.5);
 map.on('moveend', () => { const c = map.getCenter(); ui.view = [+c.lat.toFixed(3), +c.lng.toFixed(3), map.getZoom()]; saveUi(); if (st.tab === 'trip') renderNear(); });
 
 const BASES = {
-  'Mapa': L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {subdomains:'abcd', maxZoom:19,
-    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; <a href="https://carto.com/attributions">CARTO</a>'}),
+  'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),
   'Satelit': L.layerGroup([
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:18,
       attribution:'Snímky &copy; Esri, Maxar, Earthstar Geographics'}),
