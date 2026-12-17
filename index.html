@@ -47,11 +47,22 @@ header h1{font-size:clamp(20px,3vw,28px)}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .mapwrap{position:relative;min-height:0}
 #map{position:absolute;inset:0;background:#b9dbe6}
-#pickHint{position:absolute;z-index:500;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;pointer-events:none;white-space:nowrap}
+#pickHint{position:absolute;z-index:1070;left:50%;top:60px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;pointer-events:none;white-space:nowrap}
 .picking #map,.picking .leaflet-interactive{cursor:crosshair!important}
 
-#gbifBar{position:absolute;z-index:1050;left:10px;right:60px;top:10px;max-width:460px;background:var(--panel);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.18);padding:10px}
+#gbifBar{position:absolute;z-index:1050;left:54px;right:60px;top:64px;max-width:460px;background:var(--panel);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.18);padding:10px}
 #gbifBar input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px}
+#searchBar{position:absolute;z-index:1060;left:54px;right:60px;top:10px;max-width:460px}
+#searchBar .sf{display:flex;background:var(--panel);border-radius:12px;box-shadow:0 2px 12px rgb(0 0 0/.2)}
+#searchBar input{flex:1;min-height:44px;border:0;border-radius:12px;background:transparent;padding:6px 12px;font-size:16px}
+#searchBar .sf button{border:0;background:transparent;min-width:44px;font-size:18px;color:var(--mut)}
+#sres{list-style:none;margin:6px 0 0;padding:4px;background:var(--panel);border-radius:12px;box-shadow:0 4px 18px rgb(0 0 0/.18);max-height:min(60vh,420px);overflow:auto}
+#sres:empty{display:none}
+#sres li.h{font-size:12px;font-weight:600;color:var(--mut);padding:6px 8px 2px}
+#sres button{width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:8px;min-height:44px;display:flex;gap:8px;align-items:flex-start}
+#sres button:hover,#sres button:focus-visible{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#sres small{display:block;color:var(--mut);font-size:13px}
+#sres .more{color:var(--acc);font-weight:600}
 #gbifSug{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto}
 #gbifSug button{width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:8px;min-height:44px}
 #gbifSug button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
@@ -65,8 +76,9 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
 .tabs button{border:0;border-bottom:3px solid transparent;background:transparent;min-height:48px;font-weight:600;font-size:15px;color:var(--mut)}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .filters{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;gap:8px;flex:none}
-.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.types button{border:2px solid var(--line);background:transparent;border-radius:10px;min-height:44px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px}
+.types{display:flex;flex-wrap:wrap;gap:6px}
+.types button{border:2px solid var(--line);background:transparent;border-radius:999px;min-height:40px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 12px}
+.types button.all{color:var(--acc)}
 .types button b{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
 .types button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 .row{display:flex;gap:6px;flex-wrap:wrap}
@@ -189,6 +201,10 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
   <div class="mapwrap">
     <div id="map" aria-label="Mapa světa"></div>
     <div id="pickHint" class="hide">Klepni do mapy, kam bod patří</div>
+    <form id="searchBar" role="search" autocomplete="off">
+      <div class="sf"><input id="sq" type="search" placeholder="Hledat na mapě" aria-label="Hledat místo nebo můj bod" enterkeyhint="search"><button type="submit" aria-label="Hledat">&#9906;</button></div>
+      <ul id="sres"></ul>
+    </form>
     <div id="gbifBar" class="hide">
       <input id="gbifQ" type="search" placeholder="Druh česky nebo latinsky, např. dudek" autocomplete="off" aria-label="Hledat druh v GBIF">
       <ul id="gbifSug"></ul>
@@ -216,7 +232,6 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
         </select>
       </div>
       <div class="row"><input type="search" id="q" placeholder="Hledat v názvech i zápiscích" aria-label="Hledat"></div>
-      <div class="row"><select id="fTag" aria-label="Téma"><option value="">Všechna témata</option></select></div>
       <label class="chk" id="ghostRow"><input type="checkbox" id="ghost"> Ukázat šedě i to, co tento měsíc není</label>
     </div>
     <div class="status" id="status">Načítám…</div>
@@ -248,8 +263,8 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
 <div class="ov hide" id="formOv" role="dialog" aria-modal="true" aria-labelledby="formTitle">
   <form class="dlg" id="form">
     <h2 id="formTitle">Nový bod</h2>
-    <label for="fType">Typ</label>
-    <select id="fType"><option value="priroda">Zvíře nebo rostlina</option><option value="akce">Akce, festival</option><option value="misto">Zajímavé místo</option><option value="zajimavost">Zajímavost, historie, příběh</option></select>
+    <label for="fType">Hlavní kategorie (barva bodu)</label>
+    <select id="fType"></select>
     <label for="fName">Název (česky)</label>
     <input id="fName" required placeholder="např. Rorýs obecný">
     <div class="natonly" id="natBox">
@@ -260,8 +275,9 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
         <div><label for="fH">Prostředí</label><select id="fH"></select></div>
       </div>
     </div>
-    <label>Témata</label>
+    <label>Další kategorie</label>
     <div class="mp tp" id="fTopics"></div>
+    <p class="hint">Např. hrad u jezera: hlavní Památky, další Příroda a Historie.</p>
     <label>Měsíce</label>
     <div class="mp" id="fMonths"></div>
     <p class="hint">Nic nevybráno = celoročně.</p>

@@ -1,38 +1,666 @@
 [
-{"id":"s01","type":"priroda","name":"Velká migrace pakoňů","latin":"Connochaetes taurinus","group":"savci","habitat":"zeme","months":[7,8,9,10],"lat":-1.49,"lng":35.14,"note":"Masai Mara (Keňa); přechody řeky Mara obvykle červenec až září."},
-{"id":"s02","type":"priroda","name":"Keporkak","latin":"Megaptera novaeangliae","group":"more","habitat":"podvodou","months":[6,7,8],"lat":66.05,"lng":-17.34,"note":"Húsavík, Island – výpravy za velrybami."},
-{"id":"s03","type":"priroda","name":"Keporkak (rozmnožování)","latin":"Megaptera novaeangliae","group":"more","habitat":"podvodou","months":[7,8,9,10],"lat":-18.65,"lng":-173.98,"note":"Vava'u, Tonga – lze plavat s velrybami."},
-{"id":"s04","type":"priroda","name":"Žralok obrovský","latin":"Rhincodon typus","group":"more","habitat":"podvodou","months":[3,4,5,6,7],"lat":-22.7,"lng":113.68,"note":"Ningaloo Reef, Západní Austrálie."},
-{"id":"s05","type":"priroda","name":"Papuchalk severní","latin":"Fratercula arctica","group":"ptaci","habitat":"vzduch","months":[5,6,7,8],"lat":65.5,"lng":-24.53,"note":"Útesy Látrabjarg, Island."},
-{"id":"s06","type":"priroda","name":"Medvěd lední","latin":"Ursus maritimus","group":"savci","habitat":"zeme","months":[10,11],"lat":58.77,"lng":-94.17,"note":"Churchill, Kanada – medvědi čekají na zamrznutí Hudsonova zálivu."},
-{"id":"s07","type":"priroda","name":"Tučňák magellanský","latin":"Spheniscus magellanicus","group":"ptaci","habitat":"voda","months":[9,10,11,12,1,2,3],"lat":-44.05,"lng":-65.22,"note":"Punta Tombo, Argentina – velká hnízdní kolonie."},
-{"id":"s08","type":"priroda","name":"Monarcha stěhovavý","latin":"Danaus plexippus","group":"hmyz","habitat":"stromy","months":[11,12,1,2,3],"lat":19.6,"lng":-100.27,"note":"Zimoviště v Michoacánu, Mexiko – motýli pokrývají jedle."},
-{"id":"s09","type":"priroda","name":"Kareta obrovská – kladení vajec","latin":"Chelonia mydas","group":"plazi","habitat":"voda","months":[7,8,9,10],"lat":10.54,"lng":-83.5,"note":"Tortuguero, Kostarika."},
-{"id":"s10","type":"priroda","name":"Medvěd hnědý loví lososy","latin":"Ursus arctos","group":"savci","habitat":"voda","months":[7,9],"lat":58.55,"lng":-155.78,"note":"Brooks Falls, Katmai, Aljaška."},
-{"id":"s11","type":"priroda","name":"Jeřáb popelavý – jarní tah","latin":"Grus grus","group":"ptaci","habitat":"vzduch","months":[3,4],"lat":58.32,"lng":13.55,"note":"Hornborgasjön, Švédsko – desetitisíce jeřábů."},
-{"id":"s12","type":"priroda","name":"Plameňák růžový","latin":"Phoenicopterus roseus","group":"ptaci","habitat":"voda","months":[],"lat":43.5,"lng":4.5,"note":"Camargue, Francie – celoročně."},
-{"id":"s13","type":"priroda","name":"Gorila horská","latin":"Gorilla beringei beringei","group":"savci","habitat":"stromy","months":[6,7,8,9,12,1,2],"lat":-1.05,"lng":29.7,"note":"Bwindi, Uganda – nejlépe v suchém období."},
-{"id":"s14","type":"priroda","name":"Synchronní světlušky","latin":"Photinus carolinus","group":"hmyz","habitat":"vzduch","months":[6],"lat":35.65,"lng":-83.5,"note":"Great Smoky Mountains, USA – pár nocí v červnu."},
-{"id":"s15","type":"priroda","name":"Kosatka dravá","latin":"Orcinus orca","group":"more","habitat":"podvodou","months":[11,12,1],"lat":70.03,"lng":20.97,"note":"Skjervøy, severní Norsko – kosatky za sledi."},
-{"id":"s16","type":"priroda","name":"Manta Alfredova","latin":"Mobula alfredi","group":"more","habitat":"podvodou","months":[6,7,8,9,10,11],"lat":5.18,"lng":73.15,"note":"Hanifaru Bay, Maledivy."},
-{"id":"s17","type":"priroda","name":"Jelen evropský – říje","latin":"Cervus elaphus","group":"savci","habitat":"zeme","months":[9,10],"lat":49.0,"lng":13.5,"note":"Šumava – troubení jelenů."},
-{"id":"s18","type":"priroda","name":"Kvetoucí sakury","latin":"Prunus serrulata","group":"rostliny","habitat":"stromy","months":[3,4],"lat":35.01,"lng":135.77,"note":"Kjóto, Japonsko – hanami."},
-{"id":"s19","type":"priroda","name":"Levandulová pole","latin":"Lavandula angustifolia","group":"rostliny","habitat":"zeme","months":[6,7],"lat":43.84,"lng":5.98,"note":"Plošina Valensole, Provence."},
-{"id":"s20","type":"priroda","name":"Tulipány","latin":"Tulipa gesneriana","group":"rostliny","habitat":"zeme","months":[4],"lat":52.27,"lng":4.55,"note":"Keukenhof, Nizozemsko."},
-{"id":"s21","type":"akce","name":"Karneval v Riu","latin":"","group":"","habitat":"","months":[2,3],"lat":-22.91,"lng":-43.21,"note":"Termín se mění podle Velikonoc."},
-{"id":"s22","type":"akce","name":"Oktoberfest","latin":"","group":"","habitat":"","months":[9,10],"lat":48.13,"lng":11.55,"note":"Mnichov."},
-{"id":"s23","type":"akce","name":"Holi – svátek barev","latin":"","group":"","habitat":"","months":[3],"lat":27.49,"lng":77.67,"note":"Mathura a Vrindávan, Indie."},
-{"id":"s24","type":"akce","name":"Den mrtvých","latin":"","group":"","habitat":"","months":[10,11],"lat":17.06,"lng":-96.72,"note":"Oaxaca, Mexiko – 31. 10. až 2. 11."},
-{"id":"s25","type":"akce","name":"Yi Peng – festival lampionů","latin":"","group":"","habitat":"","months":[11],"lat":18.79,"lng":98.98,"note":"Čiang Mai, Thajsko – podle lunárního kalendáře."},
-{"id":"s26","type":"akce","name":"Sněhový festival","latin":"","group":"","habitat":"","months":[2],"lat":43.06,"lng":141.35,"note":"Sapporo, Japonsko."},
-{"id":"s27","type":"akce","name":"Las Fallas","latin":"","group":"","habitat":"","months":[3],"lat":39.47,"lng":-0.38,"note":"Valencie – 15. až 19. 3."},
-{"id":"s28","type":"akce","name":"Ledový festival","latin":"","group":"","habitat":"","months":[1,2],"lat":45.8,"lng":126.53,"note":"Charbin, Čína."},
-{"id":"s29","type":"akce","name":"Benátský karneval","latin":"","group":"","habitat":"","months":[2],"lat":45.44,"lng":12.33,"note":"Benátky."},
-{"id":"s30","type":"akce","name":"Vánoční trhy","latin":"","group":"","habitat":"","months":[11,12],"lat":48.21,"lng":16.37,"note":"Vídeň."},
-{"id":"s31","type":"akce","name":"Edinburgh Fringe","latin":"","group":"","habitat":"","months":[8],"lat":55.95,"lng":-3.19,"note":"Největší divadelní festival na světě."},
-{"id":"s32","type":"misto","name":"Polární záře","latin":"","group":"","habitat":"","months":[9,10,11,12,1,2,3],"lat":69.65,"lng":18.96,"note":"Tromsø, Norsko – potřebuje tmu a jasno."},
-{"id":"s33","type":"misto","name":"Plitvická jezera","latin":"","group":"","habitat":"","months":[],"lat":44.88,"lng":15.62,"note":"Chorvatsko – celoročně, na podzim barvy."},
-{"id":"s34","type":"misto","name":"Lofoty","latin":"","group":"","habitat":"","months":[6,7,8],"lat":68.2,"lng":13.9,"note":"Norsko – půlnoční slunce, túry."},
-{"id":"s35","type":"misto","name":"Salar de Uyuni – zrcadlo","latin":"","group":"","habitat":"","months":[1,2,3],"lat":-20.13,"lng":-67.49,"note":"Bolívie – v období dešťů se solná pláň zrcadlí."},
-{"id":"s36","type":"misto","name":"Kappadokie – balony","latin":"","group":"","habitat":"","months":[],"lat":38.64,"lng":34.83,"note":"Turecko – lety za úsvitu, závisí na počasí."}
+{
+"id": "s01",
+"type": "priroda",
+"name": "Velká migrace pakoňů",
+"latin": "Connochaetes taurinus",
+"group": "savci",
+"habitat": "zeme",
+"months": [
+7,
+8,
+9,
+10
+],
+"lat": -1.49,
+"lng": 35.14,
+"note": "Masai Mara (Keňa); přechody řeky Mara obvykle červenec až září.",
+"topics": []
+},
+{
+"id": "s02",
+"type": "priroda",
+"name": "Keporkak",
+"latin": "Megaptera novaeangliae",
+"group": "more",
+"habitat": "podvodou",
+"months": [
+6,
+7,
+8
+],
+"lat": 66.05,
+"lng": -17.34,
+"note": "Húsavík, Island – výpravy za velrybami.",
+"topics": []
+},
+{
+"id": "s03",
+"type": "priroda",
+"name": "Keporkak (rozmnožování)",
+"latin": "Megaptera novaeangliae",
+"group": "more",
+"habitat": "podvodou",
+"months": [
+7,
+8,
+9,
+10
+],
+"lat": -18.65,
+"lng": -173.98,
+"note": "Vava'u, Tonga – lze plavat s velrybami.",
+"topics": []
+},
+{
+"id": "s04",
+"type": "priroda",
+"name": "Žralok obrovský",
+"latin": "Rhincodon typus",
+"group": "more",
+"habitat": "podvodou",
+"months": [
+3,
+4,
+5,
+6,
+7
+],
+"lat": -22.7,
+"lng": 113.68,
+"note": "Ningaloo Reef, Západní Austrálie.",
+"topics": []
+},
+{
+"id": "s05",
+"type": "priroda",
+"name": "Papuchalk severní",
+"latin": "Fratercula arctica",
+"group": "ptaci",
+"habitat": "vzduch",
+"months": [
+5,
+6,
+7,
+8
+],
+"lat": 65.5,
+"lng": -24.53,
+"note": "Útesy Látrabjarg, Island.",
+"topics": []
+},
+{
+"id": "s06",
+"type": "priroda",
+"name": "Medvěd lední",
+"latin": "Ursus maritimus",
+"group": "savci",
+"habitat": "zeme",
+"months": [
+10,
+11
+],
+"lat": 58.77,
+"lng": -94.17,
+"note": "Churchill, Kanada – medvědi čekají na zamrznutí Hudsonova zálivu.",
+"topics": []
+},
+{
+"id": "s07",
+"type": "priroda",
+"name": "Tučňák magellanský",
+"latin": "Spheniscus magellanicus",
+"group": "ptaci",
+"habitat": "voda",
+"months": [
+9,
+10,
+11,
+12,
+1,
+2,
+3
+],
+"lat": -44.05,
+"lng": -65.22,
+"note": "Punta Tombo, Argentina – velká hnízdní kolonie.",
+"topics": []
+},
+{
+"id": "s08",
+"type": "priroda",
+"name": "Monarcha stěhovavý",
+"latin": "Danaus plexippus",
+"group": "hmyz",
+"habitat": "stromy",
+"months": [
+11,
+12,
+1,
+2,
+3
+],
+"lat": 19.6,
+"lng": -100.27,
+"note": "Zimoviště v Michoacánu, Mexiko – motýli pokrývají jedle.",
+"topics": []
+},
+{
+"id": "s09",
+"type": "priroda",
+"name": "Kareta obrovská – kladení vajec",
+"latin": "Chelonia mydas",
+"group": "plazi",
+"habitat": "voda",
+"months": [
+7,
+8,
+9,
+10
+],
+"lat": 10.54,
+"lng": -83.5,
+"note": "Tortuguero, Kostarika.",
+"topics": []
+},
+{
+"id": "s10",
+"type": "priroda",
+"name": "Medvěd hnědý loví lososy",
+"latin": "Ursus arctos",
+"group": "savci",
+"habitat": "voda",
+"months": [
+7,
+9
+],
+"lat": 58.55,
+"lng": -155.78,
+"note": "Brooks Falls, Katmai, Aljaška.",
+"topics": []
+},
+{
+"id": "s11",
+"type": "priroda",
+"name": "Jeřáb popelavý – jarní tah",
+"latin": "Grus grus",
+"group": "ptaci",
+"habitat": "vzduch",
+"months": [
+3,
+4
+],
+"lat": 58.32,
+"lng": 13.55,
+"note": "Hornborgasjön, Švédsko – desetitisíce jeřábů.",
+"topics": []
+},
+{
+"id": "s12",
+"type": "priroda",
+"name": "Plameňák růžový",
+"latin": "Phoenicopterus roseus",
+"group": "ptaci",
+"habitat": "voda",
+"months": [],
+"lat": 43.5,
+"lng": 4.5,
+"note": "Camargue, Francie – celoročně.",
+"topics": []
+},
+{
+"id": "s13",
+"type": "priroda",
+"name": "Gorila horská",
+"latin": "Gorilla beringei beringei",
+"group": "savci",
+"habitat": "stromy",
+"months": [
+6,
+7,
+8,
+9,
+12,
+1,
+2
+],
+"lat": -1.05,
+"lng": 29.7,
+"note": "Bwindi, Uganda – nejlépe v suchém období.",
+"topics": []
+},
+{
+"id": "s14",
+"type": "priroda",
+"name": "Synchronní světlušky",
+"latin": "Photinus carolinus",
+"group": "hmyz",
+"habitat": "vzduch",
+"months": [
+6
+],
+"lat": 35.65,
+"lng": -83.5,
+"note": "Great Smoky Mountains, USA – pár nocí v červnu.",
+"topics": []
+},
+{
+"id": "s15",
+"type": "priroda",
+"name": "Kosatka dravá",
+"latin": "Orcinus orca",
+"group": "more",
+"habitat": "podvodou",
+"months": [
+11,
+12,
+1
+],
+"lat": 70.03,
+"lng": 20.97,
+"note": "Skjervøy, severní Norsko – kosatky za sledi.",
+"topics": []
+},
+{
+"id": "s16",
+"type": "priroda",
+"name": "Manta Alfredova",
+"latin": "Mobula alfredi",
+"group": "more",
+"habitat": "podvodou",
+"months": [
+6,
+7,
+8,
+9,
+10,
+11
+],
+"lat": 5.18,
+"lng": 73.15,
+"note": "Hanifaru Bay, Maledivy.",
+"topics": []
+},
+{
+"id": "s17",
+"type": "priroda",
+"name": "Jelen evropský – říje",
+"latin": "Cervus elaphus",
+"group": "savci",
+"habitat": "zeme",
+"months": [
+9,
+10
+],
+"lat": 49.0,
+"lng": 13.5,
+"note": "Šumava – troubení jelenů.",
+"topics": []
+},
+{
+"id": "s18",
+"type": "priroda",
+"name": "Kvetoucí sakury",
+"latin": "Prunus serrulata",
+"group": "rostliny",
+"habitat": "stromy",
+"months": [
+3,
+4
+],
+"lat": 35.01,
+"lng": 135.77,
+"note": "Kjóto, Japonsko – hanami.",
+"topics": []
+},
+{
+"id": "s19",
+"type": "priroda",
+"name": "Levandulová pole",
+"latin": "Lavandula angustifolia",
+"group": "rostliny",
+"habitat": "zeme",
+"months": [
+6,
+7
+],
+"lat": 43.84,
+"lng": 5.98,
+"note": "Plošina Valensole, Provence.",
+"topics": []
+},
+{
+"id": "s20",
+"type": "priroda",
+"name": "Tulipány",
+"latin": "Tulipa gesneriana",
+"group": "rostliny",
+"habitat": "zeme",
+"months": [
+4
+],
+"lat": 52.27,
+"lng": 4.55,
+"note": "Keukenhof, Nizozemsko.",
+"topics": []
+},
+{
+"id": "s21",
+"type": "festivaly",
+"name": "Karneval v Riu",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+2,
+3
+],
+"lat": -22.91,
+"lng": -43.21,
+"note": "Termín se mění podle Velikonoc.",
+"topics": [
+"kultura"
+]
+},
+{
+"id": "s22",
+"type": "festivaly",
+"name": "Oktoberfest",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+9,
+10
+],
+"lat": 48.13,
+"lng": 11.55,
+"note": "Mnichov.",
+"topics": [
+"kultura"
+]
+},
+{
+"id": "s23",
+"type": "festivaly",
+"name": "Holi – svátek barev",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+3
+],
+"lat": 27.49,
+"lng": 77.67,
+"note": "Mathura a Vrindávan, Indie.",
+"topics": [
+"kultura"
+]
+},
+{
+"id": "s24",
+"type": "festivaly",
+"name": "Den mrtvých",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+10,
+11
+],
+"lat": 17.06,
+"lng": -96.72,
+"note": "Oaxaca, Mexiko – 31. 10. až 2. 11.",
+"topics": [
+"kultura",
+"historie"
+]
+},
+{
+"id": "s25",
+"type": "festivaly",
+"name": "Yi Peng – festival lampionů",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+11
+],
+"lat": 18.79,
+"lng": 98.98,
+"note": "Čiang Mai, Thajsko – podle lunárního kalendáře.",
+"topics": [
+"kultura"
+]
+},
+{
+"id": "s26",
+"type": "festivaly",
+"name": "Sněhový festival",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+2
+],
+"lat": 43.06,
+"lng": 141.35,
+"note": "Sapporo, Japonsko.",
+"topics": []
+},
+{
+"id": "s27",
+"type": "festivaly",
+"name": "Las Fallas",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+3
+],
+"lat": 39.47,
+"lng": -0.38,
+"note": "Valencie – 15. až 19. 3.",
+"topics": [
+"kultura"
+]
+},
+{
+"id": "s28",
+"type": "festivaly",
+"name": "Ledový festival",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+1,
+2
+],
+"lat": 45.8,
+"lng": 126.53,
+"note": "Charbin, Čína.",
+"topics": []
+},
+{
+"id": "s29",
+"type": "festivaly",
+"name": "Benátský karneval",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+2
+],
+"lat": 45.44,
+"lng": 12.33,
+"note": "Benátky.",
+"topics": [
+"kultura",
+"historie"
+]
+},
+{
+"id": "s30",
+"type": "akce",
+"name": "Vánoční trhy",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+11,
+12
+],
+"lat": 48.21,
+"lng": 16.37,
+"note": "Vídeň.",
+"topics": [
+"kultura"
+]
+},
+{
+"id": "s31",
+"type": "festivaly",
+"name": "Edinburgh Fringe",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+8
+],
+"lat": 55.95,
+"lng": -3.19,
+"note": "Největší divadelní festival na světě.",
+"topics": [
+"kultura"
+]
+},
+{
+"id": "s32",
+"type": "zazitky",
+"name": "Polární záře",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+9,
+10,
+11,
+12,
+1,
+2,
+3
+],
+"lat": 69.65,
+"lng": 18.96,
+"note": "Tromsø, Norsko – potřebuje tmu a jasno.",
+"topics": [
+"priroda"
+]
+},
+{
+"id": "s33",
+"type": "priroda",
+"name": "Plitvická jezera",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [],
+"lat": 44.88,
+"lng": 15.62,
+"note": "Chorvatsko – celoročně, na podzim barvy.",
+"topics": [
+"zazitky"
+]
+},
+{
+"id": "s34",
+"type": "zazitky",
+"name": "Lofoty",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+6,
+7,
+8
+],
+"lat": 68.2,
+"lng": 13.9,
+"note": "Norsko – půlnoční slunce, túry.",
+"topics": [
+"priroda"
+]
+},
+{
+"id": "s35",
+"type": "zazitky",
+"name": "Salar de Uyuni – zrcadlo",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+1,
+2,
+3
+],
+"lat": -20.13,
+"lng": -67.49,
+"note": "Bolívie – v období dešťů se solná pláň zrcadlí.",
+"topics": [
+"priroda"
+]
+},
+{
+"id": "s36",
+"type": "zazitky",
+"name": "Kappadokie – balony",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [],
+"lat": 38.64,
+"lng": 34.83,
+"note": "Turecko – lety za úsvitu, závisí na počasí.",
+"topics": [
+"historie"
+]
+},
+{
+"id": "s37",
+"type": "pamatky",
+"topics": [
+"historie",
+"priroda"
+],
+"name": "Tikal – mayské město",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [],
+"lat": 17.222,
+"lng": -89.623,
+"note": "Guatemala, uprostřed deštného pralesa. Chrámy a pyramidy klasického období Mayů."
+},
+{
+"id": "s38",
+"type": "pamatky",
+"topics": [
+"historie"
+],
+"name": "Petra – skalní město",
+"latin": "",
+"group": "",
+"habitat": "",
+"months": [
+3,
+4,
+5,
+9,
+10,
+11
+],
+"lat": 30.3285,
+"lng": 35.4444,
+"note": "Jordánsko, město Nabatejců vytesané do pískovce. V létě velká horka."
+}
 ]
