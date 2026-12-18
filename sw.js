@@ -1,6 +1,6 @@
 // Service worker: aplikace funguje i bez signálu (mapové podklady a výskyty ale potřebují internet).
 // Po každé úpravě souborů zvyš číslo verze, aby si telefon stáhl novou verzi.
-const VERSION = 'mapa-v4';
+const VERSION = 'mapa-v5';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'samples.json', 'manifest.webmanifest',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/supabase.js', 'vendor/images/layers.png', 'vendor/images/layers-2x.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

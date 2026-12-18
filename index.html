@@ -176,6 +176,14 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
 .hint{font-size:13px;color:var(--mut);margin:4px 0 0}
 .da{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .natonly.off{display:none}
+.tagrow{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}
+.tagrow:empty{display:none}
+.tagc{border:1px solid var(--line);background:var(--bg);color:var(--acc);border-radius:999px;min-height:32px;padding:2px 10px;font-size:13px;font-weight:600}
+.tagc.off{color:var(--mut)}
+.pop dl.fr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:8px 0;font-size:13px}
+.pop dl.fr dt{color:var(--mut)}
+.pop dl.fr dd{margin:0;font-weight:600}
+#list .tg2{color:var(--acc)}
 .linkbtn{border:0;background:transparent;color:var(--acc);font-weight:600;font-size:14px;padding:6px 0;min-height:36px}
 </style>
 </head>
@@ -185,7 +193,7 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
   <div class="top">
     <div>
       <h1 id="headline">Mapa přírody</h1>
-      <p id="sub">Zvířata, rostliny, akce, místa a zajímavosti podle měsíce</p>
+      <p id="sub">Příroda, historie, památky, akce, festivaly a zážitky podle měsíce</p>
     </div>
     <div class="acts">
       <button class="btn pri" id="addBtn">+ Přidat</button>
@@ -231,7 +239,8 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
           <option value="vzduch">Ve vzduchu</option><option value="stromy">Na stromech</option><option value="zeme">Na zemi</option><option value="voda">U vody, na vodě</option><option value="podvodou">Pod vodou</option>
         </select>
       </div>
-      <div class="row"><input type="search" id="q" placeholder="Hledat v názvech i zápiscích" aria-label="Hledat"></div>
+      <div class="row"><input type="search" id="q" placeholder="Hledat v názvech, zápiscích nebo #štítek" aria-label="Hledat"></div>
+      <div class="tagrow" id="tagCloud"></div>
       <label class="chk" id="ghostRow"><input type="checkbox" id="ghost"> Ukázat šedě i to, co tento měsíc není</label>
     </div>
     <div class="status" id="status">Načítám…</div>
@@ -265,30 +274,74 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
     <h2 id="formTitle">Nový bod</h2>
     <label for="fType">Hlavní kategorie (barva bodu)</label>
     <select id="fType"></select>
-    <label for="fName">Název (česky)</label>
-    <input id="fName" required placeholder="např. Rorýs obecný">
-    <div class="natonly" id="natBox">
+    <label for="fName">Název</label>
+    <input id="fName" required placeholder="Název místa, druhu nebo akce">
+
+    <div data-for="priroda">
       <label for="fLatin">Latinský název</label>
-      <input id="fLatin" placeholder="např. Apus apus">
+      <input id="fLatin" placeholder="např. Loxodonta africana">
       <div class="g2">
         <div><label for="fG">Skupina</label><select id="fG"></select></div>
         <div><label for="fH">Prostředí</label><select id="fH"></select></div>
       </div>
     </div>
-    <label>Další kategorie</label>
-    <div class="mp tp" id="fTopics"></div>
-    <p class="hint">Např. hrad u jezera: hlavní Památky, další Příroda a Historie.</p>
-    <label>Měsíce</label>
-    <div class="mp" id="fMonths"></div>
-    <p class="hint">Nic nevybráno = celoročně.</p>
+
+    <div data-for="historie">
+      <label for="ff_person">Osobnost</label>
+      <input id="ff_person" placeholder="např. Napoleon Bonaparte">
+      <label for="ff_event">Událost</label>
+      <input id="ff_event" placeholder="např. Bitva tří císařů, 2. 12. 1805">
+      <label for="ff_territory">Území</label>
+      <input id="ff_territory" placeholder="např. Morava, Rakouské císařství">
+    </div>
+
+    <div data-for="pamatky">
+      <label for="ff_hours">Otevírací doba</label>
+      <input id="ff_hours" placeholder="např. Út–Ne 9–17, v zimě zavřeno">
+      <label for="ff_price">Cena</label>
+      <input id="ff_price" placeholder="např. 250 Kč, děti zdarma">
+    </div>
+
+    <div data-for="akce">
+      <label for="ff_days">Počet dní konání</label>
+      <input id="ff_days" type="number" min="1" max="365" inputmode="numeric" placeholder="např. 3">
+    </div>
+
+    <div data-for="festivaly">
+      <label for="fRecur">Jak často se koná</label>
+      <select id="fRecur"></select>
+      <div class="g2" id="fEveryBox">
+        <div><label for="fEvery">Jednou za (let)</label><input id="fEvery" type="number" min="1" max="100" inputmode="numeric" placeholder="např. 4"></div>
+        <div><label for="fYear">Koná se např. v roce</label><input id="fYear" type="number" min="1900" max="2200" inputmode="numeric" placeholder="např. 2026"></div>
+      </div>
+      <div id="fYearsBox">
+        <label for="fYears">V letech</label>
+        <input id="fYears" placeholder="např. 2026, 2030">
+      </div>
+      <label for="ff_duration">Doba trvání</label>
+      <input id="ff_duration" placeholder="např. 5 dní, 2 týdny">
+      <label for="ff_subject">Co se slaví (předmět zájmu)</label>
+      <input id="ff_subject" placeholder="např. příchod jara, sklizeň vína">
+    </div>
+
+    <div data-for="priroda pamatky akce festivaly zazitky">
+      <label>Měsíce</label>
+      <div class="mp" id="fMonths"></div>
+      <p class="hint">Nic nevybráno = celoročně.</p>
+    </div>
+
+    <label for="fNote">Popis</label>
+    <textarea id="fNote" placeholder="Kde přesně, kdy nejlépe, praktické tipy… Delší zajímavosti patří do zápisníku."></textarea>
+    <label for="fLink">Web (https://…)</label>
+    <input id="fLink" type="url" placeholder="https://">
+    <label for="fTags">Štítky</label>
+    <input id="fTags" placeholder="#slon #žirafa #lev" autocapitalize="off" autocomplete="off">
+    <p class="hint">Co všechno tu je nebo k čemu se místo hodí. Oddělené mezerou, # není nutné psát.</p>
+    <div class="tagrow" id="fTagSug"></div>
     <div class="g2">
       <div><label for="fLat">Zeměpisná šířka</label><input id="fLat" inputmode="decimal" required></div>
       <div><label for="fLng">Zeměpisná délka</label><input id="fLng" inputmode="decimal" required></div>
     </div>
-    <label for="fNote">Krátký popis</label>
-    <textarea id="fNote" placeholder="Kde přesně, kdy nejlépe, praktické tipy… Delší zajímavosti patří do zápisníku."></textarea>
-    <label for="fLink">Odkaz (https://…)</label>
-    <input id="fLink" type="url" placeholder="https://">
     <div class="da">
       <button type="button" class="btn" id="fCancel">Zrušit</button>
       <button type="submit" class="btn pri">Uložit</button>

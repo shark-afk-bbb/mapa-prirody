@@ -8,13 +8,22 @@
 const MN = ['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
 const MS = ['Led','Úno','Bře','Dub','Kvě','Čvn','Čvc','Srp','Zář','Říj','Lis','Pro'];
 const MLOC = ['lednu','únoru','březnu','dubnu','květnu','červnu','červenci','srpnu','září','říjnu','listopadu','prosinci'];
-// kategorie: každý bod má jednu hlavní (barva) a může mít další; zápisky se řadí pod stejné kategorie
+// kategorie: každý bod má jednu hlavní (barva) a vlastní pole podle kategorie; zápisky se řadí pod stejné kategorie
 const TYPES = {
   priroda:{l:'Příroda',hex:'#17955a'}, historie:{l:'Historie',hex:'#9a5b2b'}, pamatky:{l:'Památky',hex:'#4f46e5'},
-  kultura:{l:'Kultura',hex:'#9333ea'}, akce:{l:'Akce',hex:'#e0306d'}, festivaly:{l:'Festivaly',hex:'#ea7a00'},
-  zazitky:{l:'Zážitky',hex:'#0891b2'}
+  akce:{l:'Akce',hex:'#e0306d'}, festivaly:{l:'Festivaly',hex:'#ea7a00'}, zazitky:{l:'Zážitky',hex:'#0891b2'}
 };
-const OLD_CAT = {misto:'zazitky', zajimavost:'historie', geologie:'priroda', tip:'zazitky'};   // převod ze starší verze
+// která pole formuláře patří ke které kategorii (prvky s data-for v index.html)
+const NO_MONTHS = new Set(['historie']);
+const OLD_CAT = {misto:'zazitky', zajimavost:'historie', geologie:'priroda', tip:'zazitky', kultura:'akce'};   // převod ze starších verzí
+// pole specifická pro kategorii, ukládají se do it.f
+const FIELDS = {
+  person:'Osobnost', event:'Událost', territory:'Území', hours:'Otevírací doba', price:'Cena',
+  days:'Počet dní konání', duration:'Doba trvání', subject:'Co se slaví'
+};
+const RECUR = {rocne:'Každý rok', n:'Jednou za několik let', roky:'Jen v určitých letech', neprav:'Nepravidelně'};
+const normTag = t => String(t || '').trim().replace(/^#+/, '').toLowerCase().replace(/[\s,;]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const parseTags = s => [...new Set(String(s || '').split(/[\s,;]+/).map(normTag).filter(Boolean))].slice(0, 40);
 const cat = k => TYPES[k] ? k : (OLD_CAT[k] || null);
 const GROUPS = {savci:'Savci',ptaci:'Ptáci',more:'Mořský život',plazi:'Plazi a obojživelníci',ryby:'Ryby',hmyz:'Hmyz a bezobratlí',rostliny:'Rostliny a houby'};
 const HABS = {vzduch:'Ve vzduchu',stromy:'Na stromech',zeme:'Na zemi',voda:'U vody, na vodě',podvodou:'Pod vodou'};
@@ -62,7 +71,8 @@ function clean(x) {
     id:String(x.id || uid('i')), type:cat(x.type) || 'zazitky', name:String(x.name || '').slice(0,200),
     latin:String(x.latin || '').slice(0,200), group:GROUPS[x.group] ? x.group : '', habitat:HABS[x.habitat] ? x.habitat : '',
     months:Array.isArray(x.months) ? x.months.map(Number).filter(m => m>=1 && m<=12) : [],
-    topics:Array.isArray(x.topics) ? [...new Set(x.topics.map(cat).filter(Boolean))] : [],
+    tags:Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0,40) : [],
+    f:cleanF(x.f),
     lat:n(x.lat), lng:n(x.lng), note:String(x.note || '').slice(0,2000), link:String(x.link || '').slice(0,500),
     notes:Array.isArray(x.notes) ? x.notes.filter(z => z && z.text).map(z => ({
       id:String(z.id || uid('n')), tag:cat(z.tag) || 'jine', text:String(z.text).slice(0,20000),
@@ -71,8 +81,52 @@ function clean(x) {
   };
   return it.name && isFinite(it.lat) && isFinite(it.lng) ? it : null;
 }
-// všechna témata bodu: vybraná ve formuláři + témata zápisků + výchozí podle typu
-const topicsOf = it => new Set([it.type, ...it.topics, ...it.notes.map(n => n.tag).filter(t => TYPES[t])]);
+function cleanF(f) {
+  const o = {}; if (!f || typeof f !== 'object') return o;
+  for (const k of [...Object.keys(FIELDS), 'recur', 'every', 'year', 'years']) {
+    if (f[k] === undefined || f[k] === null || f[k] === '') continue;
+    o[k] = String(f[k]).slice(0, 300);
+  }
+  if (o.recur && !RECUR[o.recur]) delete o.recur;
+  return o;
+}
+// kategorie bodu pro filtr: hlavní kategorie + kategorie zápisků
+const topicsOf = it => new Set([it.type, ...it.notes.map(n => n.tag).filter(t => TYPES[t])]);
+// opakování festivalu jako text, včetně příštího termínu
+function recurText(f) {
+  const y = new Date().getFullYear();
+  if (f.recur === 'rocne') return 'každý rok';
+  if (f.recur === 'neprav') return 'nepravidelně';
+  if (f.recur === 'n') {
+    const n = parseInt(f.every, 10), base = parseInt(f.year, 10);
+    if (!(n > 0)) return 'jednou za několik let';
+    let txt = n === 1 ? 'každý rok' : n <= 4 ? `každé ${n} roky` : `každých ${n} let`;
+    if (base > 0) { let k = base; while (k < y) k += n; txt += ` (příště ${k})`; }
+    return txt;
+  }
+  if (f.recur === 'roky') {
+    const ys = (String(f.years || '').match(/\d{4}/g) || []).map(Number).sort((a,b) => a-b);
+    if (!ys.length) return 'jen v určitých letech';
+    const nx = ys.find(v => v >= y);
+    return `v letech ${ys.join(', ')}` + (nx ? ` (příště ${nx})` : ' (další termín zatím není známý)');
+  }
+  return '';
+}
+// řádky s poli podle kategorie (pro popup)
+function fieldRows(it) {
+  const f = it.f, rows = [];
+  if (it.type === 'festivaly' && f.recur) rows.push(['Koná se', recurText(f)]);
+  for (const k of Object.keys(FIELDS)) if (f[k]) rows.push([FIELDS[k], k === 'days' ? `${f[k]} ${plural(+f[k], 'den', 'dny', 'dní')}` : f[k]]);
+  return rows;
+}
+// krátký popis pod názvem v seznamu
+function subLine(it) {
+  if (it.type === 'historie') return [it.f.event, it.f.person, it.f.territory].filter(Boolean).join(' · ') || 'historie';
+  const parts = [monthsText(it)];
+  if (it.type === 'festivaly' && it.f.recur) parts.push(recurText(it.f));
+  if (it.type === 'akce' && it.f.days) parts.push(`${it.f.days} ${plural(+it.f.days, 'den', 'dny', 'dní')}`);
+  return parts.join(' · ');
+}
 
 // ---------- měsíce
 const allYear = () => st.months.size === 0;
@@ -142,10 +196,27 @@ function matches(it) {
     if (st.hab && it.habitat !== st.hab) return false;
   }
   if (st.q) {
-    const hay = [it.name, it.latin, it.note, ...it.notes.flatMap(n => [n.text, n.src])].join(' ').toLowerCase();
-    if (!hay.includes(st.q.toLowerCase())) return false;
+    const q = st.q.toLowerCase();
+    if (q.startsWith('#')) {                       // #štítek: hledá jen ve štítcích
+      const t = normTag(q);
+      if (t && !it.tags.some(x => x.startsWith(t))) return false;
+    } else {
+      const hay = [it.name, it.latin, it.note, ...it.tags, ...Object.values(it.f), ...it.notes.flatMap(n => [n.text, n.src])].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
   }
   return true;
+}
+const tagChips = tags => tags.map(t => `<button type="button" class="tagc" data-tagq="${esc(t)}">#${esc(t)}</button>`).join('');
+function allTags() {
+  const c = new Map();
+  for (const it of live()) for (const t of it.tags) c.set(t, (c.get(t) || 0) + 1);
+  return [...c.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],'cs')).map(e => e[0]);
+}
+function searchTag(t) {
+  st.q = '#' + t; $('q').value = st.q;
+  if (st.tab === 'trip') setTab('map'); else render();
+  if (mobile()) sheet(true);
 }
 
 function noteHtml(it, n) {
@@ -159,10 +230,14 @@ function popHtml(it) {
   const bar = MS.map((m,i) => `<span class="${!it.months.length || it.months.includes(i+1) ? 'y' : ''}${st.months.has(i+1) ? ' now' : ''}">${m[0]}</span>`).join('');
   const tags = [...[...topicsOf(it)].map(k => TYPES[k].l), GROUPS[it.group], HABS[it.habitat]].filter(Boolean);
   const tagTxt = [...new Set(tags)].map(esc).join(' · ');
+  const rows = fieldRows(it);
+  const fr = rows.length ? `<dl class="fr">${rows.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '';
+  const tg = it.tags.length ? `<div class="tagrow">${tagChips(it.tags)}</div>` : '';
+  const bar0 = NO_MONTHS.has(it.type) ? '' : null;
   const link = isHttps(it.link) ? `<p><a href="${esc(it.link)}" target="_blank" rel="noopener">Odkaz</a></p>` : '';
   const notes = it.notes.length ? `<div class="pn"><h4>Zápisník (${it.notes.length})</h4>${[...it.notes].sort((a,b)=>b.at-a.at).map(n => noteHtml(it,n)).join('')}</div>` : '';
   const tr = curTrip(), inTrip = tr && tr.stops.includes(it.id);
-  return `<div class="pop" style="--c:${t.hex}"><h3>${esc(it.name)}</h3>${it.latin ? `<div class="lt">${esc(it.latin)}</div>` : ''}<div class="tags">${tagTxt}</div><div class="bar" aria-label="Měsíce: ${esc(monthsText(it))}">${bar}</div>${it.note ? `<p>${esc(it.note)}</p>` : ''}${link}${notes}<div class="pa"><button data-addn="${esc(it.id)}">+ Zajímavost</button><button data-trip="${esc(it.id)}">${inTrip ? 'Z okruhu pryč' : 'Do okruhu'}</button>${it.latin ? `<button data-occ="${esc(it.latin)}">Výskyty</button>` : ''}<button data-ed="${esc(it.id)}">Upravit</button><button class="del" data-del="${esc(it.id)}">Smazat</button></div></div>`;
+  return `<div class="pop" style="--c:${t.hex}"><h3>${esc(it.name)}</h3>${it.latin ? `<div class="lt">${esc(it.latin)}</div>` : ''}<div class="tags">${tagTxt}</div>${bar0 ?? `<div class="bar" aria-label="Měsíce: ${esc(monthsText(it))}">${bar}</div>`}${fr}${it.note ? `<p>${esc(it.note)}</p>` : ''}${tg}${link.replace('>Odkaz<', '>Web<')}${notes}<div class="pa"><button data-addn="${esc(it.id)}">+ Zajímavost</button><button data-trip="${esc(it.id)}">${inTrip ? 'Z okruhu pryč' : 'Do okruhu'}</button>${it.latin ? `<button data-occ="${esc(it.latin)}">Výskyty</button>` : ''}<button data-ed="${esc(it.id)}">Upravit</button><button class="del" data-del="${esc(it.id)}">Smazat</button></div></div>`;
 }
 
 // ---------- vykreslení
@@ -196,8 +271,10 @@ function render() {
   vis.sort((a,b) => order[a.type]-order[b.type] || a.name.localeCompare(b.name,'cs'));
   const nc = it => it.notes.length ? ` · <span class="nc">${it.notes.length} ${plural(it.notes.length,'zápisek','zápisky','zápisků')}</span>` : '';
   $('list').innerHTML = vis.length
-    ? vis.map(it => `<li><button data-go="${esc(it.id)}"><span class="dot" style="background:${TYPES[it.type].hex}"></span><span class="nm">${esc(it.name)}</span>${it.latin ? `<span class="lt">${esc(it.latin)}</span>` : ''}<span class="mo">${esc(monthsText(it))}${nc(it)}</span></button></li>`).join('')
+    ? vis.map(it => `<li><button data-go="${esc(it.id)}"><span class="dot" style="background:${TYPES[it.type].hex}"></span><span class="nm">${esc(it.name)}</span>${it.latin ? `<span class="lt">${esc(it.latin)}</span>` : ''}<span class="mo">${esc(subLine(it))}${nc(it)}</span>${it.tags.length ? `<span class="mo tg2">${it.tags.slice(0,6).map(t => '#' + esc(t)).join(' ')}</span>` : ''}</button></li>`).join('')
     : `<li class="empty">${all.length ? 'Pro tyto měsíce a filtry tu nic není. Zkus jiný měsíc, téma nebo přidej vlastní bod.' : 'Mapa je zatím prázdná. Přidej první bod tlačítkem „+ Přidat“.'}</li>`;
+  const tl = allTags().slice(0, 14);
+  $('tagCloud').innerHTML = tl.length ? tagChips(tl) + (st.q.startsWith('#') ? '<button type="button" class="tagc off" data-tagclear="1">Zrušit štítek</button>' : '') : '';
   renderNotes();
   renderTrip();
   $('status').textContent = `${vis.length} ${plural(vis.length,'bod','body','bodů')} pro zvolené měsíce a filtry · celkem ${all.length}`;
@@ -301,6 +378,12 @@ map.on('popupopen', ev => {
   });
 });
 map.on('popupclose', () => { delArm = null; });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tagq],[data-tagclear]'); if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.tagclear) { st.q = ''; $('q').value = ''; render(); return; }
+  map.closePopup(); searchTag(b.dataset.tagq);
+}, true);
 
 // ---------- ukládání
 function saveItem(it) {
@@ -317,24 +400,46 @@ $('fG').innerHTML = Object.entries(GROUPS).map(([k,v]) => `<option value="${k}">
 $('fH').innerHTML = Object.entries(HABS).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
 $('fMonths').innerHTML = MS.map((m,i) => `<button type="button" data-m="${i+1}" aria-pressed="false">${m}</button>`).join('');
 $('fType').innerHTML = Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v.l}</option>`).join('');
-$('fTopics').innerHTML = Object.entries(TYPES).map(([k,v]) => `<button type="button" data-tp="${k}" aria-pressed="false">${v.l}</button>`).join('');
-for (const id of ['fMonths','fTopics']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
-$('fType').addEventListener('change', () => $('natBox').classList.toggle('off', $('fType').value !== 'priroda'));
+$('fRecur').innerHTML = Object.entries(RECUR).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
+$('fMonths').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+// ukáže jen pole, která patří k vybrané hlavní kategorii
+function syncFormFields() {
+  const t = $('fType').value;
+  document.querySelectorAll('#form [data-for]').forEach(el => el.classList.toggle('hide', !el.dataset.for.split(' ').includes(t)));
+  const r = $('fRecur').value;
+  $('fEveryBox').classList.toggle('hide', t !== 'festivaly' || r !== 'n');
+  $('fYearsBox').classList.toggle('hide', t !== 'festivaly' || r !== 'roky');
+}
+$('fType').addEventListener('change', syncFormFields);
+$('fRecur').addEventListener('change', syncFormFields);
+function renderTagSug() {
+  const have = new Set(parseTags($('fTags').value));
+  const sug = allTags().filter(t => !have.has(t)).slice(0, 20);
+  $('fTagSug').innerHTML = sug.map(t => `<button type="button" class="tagc" data-addtag="${esc(t)}">#${esc(t)}</button>`).join('');
+}
+$('fTags').addEventListener('input', renderTagSug);
+$('fTagSug').addEventListener('click', e => {
+  const b = e.target.closest('[data-addtag]'); if (!b) return;
+  const cur = $('fTags').value.trim();
+  $('fTags').value = (cur ? cur + ' ' : '') + '#' + b.dataset.addtag + ' ';
+  renderTagSug(); $('fTags').focus();
+});
 let editing = null;
 function openForm(it, latlng, preset) {
-  editing = it || null; const p = preset || {};
+  editing = it || null; const p = preset || {}, f = it?.f || {};
   $('formTitle').textContent = it ? 'Upravit bod' : 'Nový bod';
   $('fType').value = it?.type || p.type || 'priroda';
   $('fName').value = it?.name || p.name || ''; $('fLatin').value = it?.latin || p.latin || '';
   $('fG').value = it?.group || 'savci'; $('fH').value = it?.habitat || 'zeme';
+  for (const k of Object.keys(FIELDS)) $('ff_' + k).value = f[k] || '';
+  $('fRecur').value = f.recur || 'rocne'; $('fEvery').value = f.every || ''; $('fYear').value = f.year || ''; $('fYears').value = f.years || '';
   const ms = it?.months || [...st.months];
   document.querySelectorAll('#fMonths button').forEach(b => b.setAttribute('aria-pressed', ms.includes(+b.dataset.m)));
-  const tp = it?.topics || [];
-  document.querySelectorAll('#fTopics button').forEach(b => b.setAttribute('aria-pressed', tp.includes(b.dataset.tp)));
+  $('fTags').value = it?.tags?.length ? it.tags.map(t => '#' + t).join(' ') + ' ' : '';
   const ll = it ? L.latLng(it.lat, it.lng) : latlng;
   $('fLat').value = ll ? ll.lat.toFixed(5) : ''; $('fLng').value = ll ? ll.wrap().lng.toFixed(5) : '';
   $('fNote').value = it?.note || p.note || ''; $('fLink').value = it?.link || '';
-  $('natBox').classList.toggle('off', $('fType').value !== 'priroda');
+  syncFormFields(); renderTagSug();
   show('formOv'); setTimeout(() => $('fName').focus(), 30);
 }
 $('fCancel').addEventListener('click', () => hide('formOv'));
@@ -343,14 +448,23 @@ $('form').addEventListener('submit', e => {
   const lat = parseFloat($('fLat').value.replace(',','.')), lng = parseFloat($('fLng').value.replace(',','.'));
   if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { $('fLat').focus(); return; }
   const type = $('fType').value, name = $('fName').value.trim(); if (!name) return;
+  // uloží jen pole viditelná pro danou kategorii
+  const f = {};
+  for (const k of Object.keys(FIELDS)) { const el = $('ff_' + k); if (!el.closest('.hide') && el.value.trim()) f[k] = el.value.trim(); }
+  if (type === 'festivaly') {
+    f.recur = $('fRecur').value;
+    if (f.recur === 'n') { if ($('fEvery').value) f.every = $('fEvery').value; if ($('fYear').value) f.year = $('fYear').value; }
+    if (f.recur === 'roky' && $('fYears').value.trim()) f.years = $('fYears').value.trim();
+  }
   const it = {
     ...(editing || {}), id:editing?.id || uid('i'), type, name,
     latin:type==='priroda' ? $('fLatin').value.trim() : '', group:type==='priroda' ? $('fG').value : '', habitat:type==='priroda' ? $('fH').value : '',
-    months:[...document.querySelectorAll('#fMonths button[aria-pressed=true]')].map(b => +b.dataset.m),
-    topics:[...document.querySelectorAll('#fTopics button[aria-pressed=true]')].map(b => b.dataset.tp),
+    months:NO_MONTHS.has(type) ? [] : [...document.querySelectorAll('#fMonths button[aria-pressed=true]')].map(b => +b.dataset.m),
+    tags:parseTags($('fTags').value), f,
     lat:+lat.toFixed(5), lng:+lng.toFixed(5), note:$('fNote').value.trim(), link:$('fLink').value.trim(),
     notes:editing?.notes || [], deleted:false
   };
+  delete it.topics;
   hide('formOv');
   if (!inMonths(it)) st.months = new Set(it.months.slice(0,1));
   st.types[type] = true;
@@ -568,7 +682,8 @@ const searchLayer = L.layerGroup().addTo(map);
 let placeReq = 0, lastPlaces = [], curPlace = null;
 function ownMatches(q) {
   q = q.toLowerCase();
-  return live().filter(it => [it.name, it.latin, it.note].join(' ').toLowerCase().includes(q)).slice(0, 6);
+  const t = normTag(q);
+  return live().filter(it => [it.name, it.latin, it.note].join(' ').toLowerCase().includes(q.replace(/^#/, '')) || (t && it.tags.some(x => x.startsWith(t)))).slice(0, 6);
 }
 function renderSearch(q, places, state) {
   const own = q.length >= 2 ? ownMatches(q) : [];
