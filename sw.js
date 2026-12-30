@@ -1,6 +1,6 @@
 // Service worker: aplikace funguje i bez signálu (mapové podklady a výskyty ale potřebují internet).
 // Po každé úpravě souborů zvyš číslo verze, aby si telefon stáhl novou verzi.
-const VERSION = 'mapa-v21';
+const VERSION = 'mapa-v24';
 // app.js?v= v index.html měň spolu s číslem verze, jinak prohlížeč může k novému vzhledu vzít starý kód
 const PHOTOS = 'fotky-v1';   // fotky z Wikipedie, aby byly vidět i bez signálu
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'samples.json', 'manifest.webmanifest',

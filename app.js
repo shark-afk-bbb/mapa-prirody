@@ -30,14 +30,14 @@ const HABS = {vzduch:'Ve vzduchu',stromy:'Na stromech',zeme:'Na zemi',voda:'U vo
 const cleanHabs = h => { const a = Array.isArray(h) ? h : [h]; return Object.keys(HABS).filter(k => a.includes(k)); };
 const habsText = h => h.map((k,i) => i ? HABS[k][0].toLowerCase() + HABS[k].slice(1) : HABS[k]).join(', ');
 const TAGS = {...Object.fromEntries(Object.entries(TYPES).map(([k,v]) => [k, v.l])), jine:'Jiné'};   // kategorie zápisků
-const K_ITEMS = 'mapa.items.v2', K_DIRTY = 'mapa.dirty.v2', K_UI = 'mapa.ui.v2', K_SYNC = 'mapa.lastSync';
+const K_ITEMS = 'mapa.items.v2', K_DIRTY = 'mapa.dirty.v2', K_UI = 'mapa.ui.v2', K_SYNC = 'mapa.lastSync', K_PH = 'mapa.fotky', K_PHN = 'mapa.fotky.nove', K_PHX = 'mapa.fotky.smazat';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plural = (n,a,b,c) => n===1 ? a : (n>=2 && n<=4 ? b : c);
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const lsGet = (k,d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e) { return d; } };
-const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } };
 const fmtDate = t => t ? new Date(t).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'}) : '';
 const isHttps = u => /^https:\/\//.test(u || '');
 const km = (a,b) => { const R = 6371, r = Math.PI/180, dLa = (b.lat-a.lat)*r, dLo = (b.lng-a.lng)*r;
@@ -60,7 +60,8 @@ const saveUi = () => lsSet(K_UI, {types:st.types, ghost:st.ghost, base:ui.base, 
 const live = () => Object.values(store || {}).filter(i => !i.deleted && !i.kind);
 const species = () => Object.values(store || {}).filter(i => !i.deleted && i.kind === 'species');
 const trips = () => Object.values(store || {}).filter(i => !i.deleted && i.kind === 'trip').sort((a,b) => b.updated - a.updated);
-const persist = () => { lsSet(K_ITEMS, store); lsSet(K_DIRTY, [...dirty]); };
+let storeFull = false;                       // zápis se nevešel do prohlížeče: musí to být vidět
+const persist = () => { storeFull = !lsSet(K_ITEMS, store); lsSet(K_DIRTY, [...dirty]); };
 
 function cleanTrip(x) {
   const t = {kind:'trip', id:String(x.id || uid('t')), name:String(x.name || '').slice(0,200),
@@ -85,7 +86,10 @@ const actName = g => g === 'ptaci' ? 'Hnízdění' : g === 'rostliny' ? 'Kveten�
 // rostliny a houby mají jen dvě možnosti s vlastním zněním
 const DHOW_R = {touch:'jedovaté po doteku', eat:'jedovaté po požití'};
 const dhow = g => g === 'rostliny' ? DHOW_R : DHOW;
-const INFO = 2;                               // verze doplňování údajů: 1 = základ, 2 = i potrava a nebezpečnost
+const INFO = 3;                               // verze doplňování údajů: 1 = základ, 2 = i potrava a nebezpečnost, 3 = i léčivé účinky (jen rostliny a houby)
+const needInfo = s => s.info < (s.group === 'rostliny' ? 3 : 2);
+// části rostlin a hub, které se sbírají; vybírá je vždy uživatelka
+const PARTS = {koren:'kořen', oddenek:'oddenek nebo hlíza', nat:'nať', list:'list', kvet:'květ', plod:'plod', semeno:'semeno', kura:'kůra', pupen:'pupeny', houba:'plodnice houby'};
 // druhy památek: název, značka, barva
 const MCAT = {pyr:['Pyramidy a hrobky','🔺','#a8781c'], chram:['Chrámy a kostely','🛕','#7b4fd6'], hrad:['Hrady, zámky a paláce','🏰','#4f46e5'], arch:['Archeologická místa','🏺','#9a5b2b'],
   mesto:['Historická města','🏘️','#b5523b'], tech:['Pevnosti, mosty a věže','🗼','#5b6d74'], socha:['Sochy a pomníky','🗿','#6b7a45'], jine:['Jiné','🏛️','#3f6f8f']};
@@ -108,7 +112,9 @@ function cleanSpecies(x) {
     order:String(x.order || '').slice(0,120), family:String(x.family || '').slice(0,120), genus:String(x.genus || '').slice(0,120),
     iucn:IUCN[x.iucn] ? x.iucn : '', iucnCz:IUCN[x.iucnCz] ? x.iucnCz : '', winter:String(x.winter || '').slice(0,3000), food:String(x.food || '').slice(0,3000), actNote:String(x.actNote || '').slice(0,3000),
     act:Array.isArray(x.act) ? [...new Set(x.act.map(Number).filter(m => m>=1 && m<=12))].sort((a,b) => a-b) : [],
-    danger:DANGER[x.danger] ? x.danger : '', dangerHow:Array.isArray(x.dangerHow) ? Object.keys(DHOW).filter(k => x.dangerHow.includes(k)) : [], dangerNote:String(x.dangerNote || '').slice(0,3000), info:+x.info || 0,
+    danger:DANGER[x.danger] ? x.danger : '', dangerHow:Array.isArray(x.dangerHow) ? Object.keys(DHOW).filter(k => x.dangerHow.includes(k)) : [], dangerNote:String(x.dangerNote || '').slice(0,3000),
+    heal:String(x.heal || '').slice(0,4000), healNote:String(x.healNote || '').slice(0,3000), healPart:Array.isArray(x.healPart) ? Object.keys(PARTS).filter(k => x.healPart.includes(k)) : [],
+    healM:Array.isArray(x.healM) ? [...new Set(x.healM.map(Number).filter(m => m>=1 && m<=12))].sort((a,b) => a-b) : [], info:+x.info || 0,
     notes:cleanNotes(x.notes), updated:+x.updated || 0, deleted:!!x.deleted};
   return s.name ? s : null;
 }
@@ -1040,7 +1046,7 @@ function spMatches(sp, pts, skip) {
   if (st.aq) {
     const q = st.aq.toLowerCase();
     if (q.startsWith('#')) { const t = normTag(q); if (t && !sp.tags.some(x => x.startsWith(t))) return false; }
-    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, sp.food, sp.actNote, sp.dangerNote, DANGER[sp.danger]?.[0], ...sp.dangerHow.map(k => dhow(sp.group)[k] || ''), ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
+    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, sp.food, sp.heal, sp.healNote, ...sp.healPart.map(k => PARTS[k]), sp.actNote, sp.dangerNote, DANGER[sp.danger]?.[0], ...sp.dangerHow.map(k => dhow(sp.group)[k] || ''), ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
   }
   return true;
 }
@@ -1081,7 +1087,7 @@ function renderAtlas() {
   $('aFilt').setAttribute('aria-expanded', !$('aMore').classList.contains('hide'));
   const any = nf || st.aStatus || st.aGroup || st.aq || set.size;
   const unk = set.size ? fit.filter(r => !r.m).length : 0;
-  const noPh = species().filter(s => s.info < INFO).length;
+  const noPh = species().filter(needInfo).length;
   $('aInfo').innerHTML = `<span>${vis.length} ${plural(vis.length,'druh','druhy','druhů')}${any ? ` z ${all.length}` : ''}${unk ? ` · ${unk} bez zadaných měsíců` : ''}</span>`
     + (any ? '<button class="linkbtn" data-act="clear">Zrušit filtry</button>' : '')
     + (noPh && !filling ? `<button class="linkbtn" data-act="fill">Doplnit údaje a fotky (${noPh})</button>` : '');
@@ -1139,6 +1145,14 @@ function renderSpecies() {
     <h3>Nebezpečnost pro člověka</h3>
     ${sp.danger ? `<p class="red"><b style="background:${DANGER[sp.danger][2]}">${DANGER[sp.danger][1]} ${DANGER[sp.danger][0]}</b>${sp.dangerHow.some(k => dhow(sp.group)[k]) ? ` <span>${sp.dangerHow.map(k => dhow(sp.group)[k]).filter(Boolean).join(', ')}</span>` : ''}</p>` : `<p class="hint">Stupeň zatím nezadaný.</p>`}
     ${sp.dangerNote ? `<p class="tx">${esc(sp.dangerNote)}</p>` : ''}
+    ${sp.group === 'rostliny' ? `<h3>Léčivé účinky</h3>
+      ${sp.heal || sp.healPart.length || sp.healM.length || sp.healNote ? '' : '<p class="hint">Zatím nevyplněno.</p>'}
+      ${sp.dangerHow.includes('eat') && (sp.heal || sp.healPart.length) ? '<p class="warn">⚠ Na kartě je označeno „jedovaté po požití“.</p>' : ''}
+      ${sp.heal ? `<h4 class="who">Na co působí</h4><p class="tx">${esc(sp.heal)}</p>` : ''}
+      ${sp.healPart.length ? `<h4 class="who">Co se sbírá</h4><p class="wn">${esc(sp.healPart.map(k => PARTS[k]).join(', '))}</p>` : ''}
+      ${sp.healM.length ? `<h4 class="who">Kdy sbírat</h4><div class="bar heal">${MS.map((x,i) => `<span class="${sp.healM.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>` : ''}
+      ${sp.healNote ? `<h4 class="who">Jak sbírat</h4><p class="tx">${esc(sp.healNote)}</p>` : ''}
+      ${sp.heal ? '<p class="hint">Jen pro zajímavost, ne jako lékařská rada.</p>' : ''}` : ''}
     <h3>Zajímavosti</h3>
     ${notes.map(({it, n}) => noteHtml(it, n)).join('')}
     <div class="ra"><button class="sm" data-act="note">+ Vlastní zajímavost</button><button class="sm" data-act="wiki">+ Vybrat z Wikipedie</button></div>
@@ -1186,6 +1200,7 @@ function openSpForm(sp, preset) {
   $('eActNote').value = sp?.actNote || ''; setAct(sp?.act || []);
   $('eFood').value = sp?.food || ''; $('eDanger').value = sp?.danger || ''; $('eDangerNote').value = sp?.dangerNote || '';
   drawDhow(sp?.dangerHow || []);
+  $('eHeal').value = sp?.heal || ''; $('eHealNote').value = sp?.healNote || ''; press('ePart', sp?.healPart || []); press('eHealM', (sp?.healM || []).map(String));
   $('eNotes').innerHTML = ''; (sp?.notes || []).forEach(n => addNoteRow(n));
   eInfo = sp?.info || 0; showWinter();
   $('eLink').value = sp?.link || '';
@@ -1198,13 +1213,18 @@ $('eDanger').innerHTML = '<option value="">Nezadáno</option>' + Object.entries(
 $('eDhow').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 $('eAct').innerHTML = $('fMonths').innerHTML;
 $('eAct').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+$('ePart').innerHTML = Object.entries(PARTS).map(([k,x]) => `<button type="button" data-v="${k}" aria-pressed="false">${x}</button>`).join('');
+$('eHealM').innerHTML = MS.map((m,i) => `<button type="button" data-v="${i+1}" aria-pressed="false">${m}</button>`).join('');
+for (const id of ['ePart','eHealM']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+const press = (id, a) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', a.includes(b.dataset.v)));
+const pressed = id => [...$(id).querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.v);
 const setAct = a => $('eAct').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', a.includes(+b.dataset.m)));
 const getAct = () => [...$('eAct').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.m);
 const showWinter = () => { $('eWinterBox').classList.toggle('hide', $('eG').value !== 'ptaci' && !$('eWinter').value); $('eActL').textContent = actName($('eG').value);
-  $('eFoodBox').classList.toggle('hide', $('eG').value === 'rostliny'); drawDhow(getDhow()); };
+  $('eFoodBox').classList.toggle('hide', $('eG').value === 'rostliny'); $('eHealBox').classList.toggle('hide', $('eG').value !== 'rostliny'); drawDhow(getDhow()); };
 const getDhow = () => [...$('eDhow').querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.d);
 function drawDhow(on) { $('eDhow').innerHTML = Object.entries(dhow($('eG').value)).map(([k,x]) => `<button type="button" data-d="${k}" aria-pressed="${on.includes(k)}">${x}</button>`).join(''); }
-$('eG').addEventListener('change', showWinter);
+$('eG').addEventListener('change', () => { showWinter(); ePhoto.relabel(); });
 // zajímavosti přímo ve formuláři
 function addNoteRow(n, box = 'eNotes') {
   const d = document.createElement('div'); d.className = 'nrow'; d.dataset.nid = n?.id || '';
@@ -1229,6 +1249,7 @@ async function shrink(file) {
   } finally { URL.revokeObjectURL(u); }
 }
 // ovládání fotky ve formuláři; p = začátek id prvků (e = druh, o = památka)
+let galAfter = false;                        // po uložení nové karty rovnou otevřít přidání dalších fotek
 function photoEditor(p) {
   let pend, src = '', rec = null, prev = '';       // pend: undefined = beze změny, Blob = nová vlastní fotka, null = odebrat vlastní
   const el = k => $(p + k);
@@ -1241,6 +1262,20 @@ function photoEditor(p) {
     el('OwnDel').classList.toggle('hide', !own); el('OwnDel').textContent = isHttps(web) ? 'Vrátit fotku z internetu' : 'Odebrat vlastní fotku';
     el('WebDel').classList.toggle('hide', !!own || !u);
   }
+  // popisek hlavní fotky: nabídka podle druhu karty, nebo vlastní text
+  const labs = () => Object.keys(labOf(p === 'o' ? {type:'pamatky'} : {group:$('eG').value}));
+  function drawLab(v) { const a = labs(), v0 = v ?? lab(); el('Lab').innerHTML = a.map(l => `<button type="button" aria-pressed="${l === v0}">${esc(l)}</button>`).join(''); el('LabC').value = v0 && !a.includes(v0) ? v0 : ''; }
+  const lab = () => el('LabC').value.trim().slice(0, 80) || el('Lab').querySelector('[aria-pressed=true]')?.textContent || '';
+  el('Lab').addEventListener('click', e => { const b = e.target.closest('button'); if (b) drawLab(b.getAttribute('aria-pressed') === 'true' ? '' : b.textContent); });
+  el('LabC').addEventListener('input', () => { if (el('LabC').value.trim()) el('Lab').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false)); });
+  function drawGal() {
+    const r = rec && store[rec.id]; if (!r) { el('Gal').innerHTML = ''; el('GalT').textContent = 'Další fotky přidáš hned po uložení karty.'; el('GalAdd').textContent = 'Uložit a přidat další fotky'; return; }
+    el('GalAdd').textContent = '+ Přidat další fotku'; el('GalT').textContent = r.gallery.length ? 'Klepnutím fotku otevřeš, změníš popisek nebo ji smažeš.' : 'Třeba samce, samici a mládě, nebo květ a plod. Ke každé vybereš, co na ní je.';
+    if (p === 'o') el('GalT').textContent = r.gallery.length ? el('GalT').textContent : 'Třeba interiér, detail nebo pohled z výšky. Ke každé vybereš, co na ní je.';
+    el('Gal').innerHTML = r.gallery.map((g,i) => { const u = gUrl(r, g); return `<button type="button" data-i="${i}"><span class="ph"><span class="ico" aria-hidden="true">🖼️</span>${u ? imgTag(u) : ''}</span><small>${esc(g.label || 'Bez popisku')}</small></button>`; }).join('');
+  }
+  el('Gal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openLb(rec.id, +b.dataset.i, true); });
+  el('GalAdd').addEventListener('click', () => { if (rec) openGalAdd(rec.id); else { galAfter = true; $(p === 'o' ? 'moForm' : 'spForm').requestSubmit(); } });
   el('OwnBtn').addEventListener('click', () => el('File').click());
   el('File').addEventListener('change', async () => {
     const f = el('File').files[0]; if (!f) return;
@@ -1251,9 +1286,9 @@ function photoEditor(p) {
   el('WebDel').addEventListener('click', () => { el('Photo').value = ''; src = ''; preview(); });
   el('Photo').addEventListener('input', () => { src = ''; preview(); });
   return {
-    open(r) { rec = r || null; pend = undefined; src = r?.photoSrc || ''; el('Photo').value = r?.photo || ''; el('File').value = ''; preview(); },
+    open(r) { rec = r || null; pend = undefined; src = r?.photoSrc || ''; el('Photo').value = r?.photo || ''; el('File').value = ''; galAfter = false; preview(); drawLab(r?.photoLabel || ''); drawGal(); }, drawGal, relabel:() => drawLab(),
     web(url, from) { if (url && !el('Photo').value) { el('Photo').value = url; src = from; } preview(); },
-    value() { const photo = el('Photo').value.trim(); return {photo, photoSrc:photo ? src : '', photoCredit:photo && photo === rec?.photo ? rec.photoCredit || '' : ''}; },
+    value() { const photo = el('Photo').value.trim(); return {photo, photoSrc:photo ? src : '', photoCredit:photo && photo === rec?.photo ? rec.photoCredit || '' : '', photoLabel:lab(), gallery:(rec && store[rec.id]?.gallery) || []}; },
     // vrátí značku vlastní fotky, nebo null, když se ji nepodařilo uložit
     async save(id) {
       if (pend === null) { dropOwn(id); return ''; }
@@ -1270,14 +1305,16 @@ const idb = () => dbP || (dbP = new Promise((ok, no) => { const q = indexedDB.op
 const idbDo = async (mode, fn) => { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction('own', mode), q = fn(t.objectStore('own'));
   t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); };
 // ukládá se jako ArrayBuffer (Safari má s Bloby v IndexedDB občas potíže)
-async function putOwn(id, blob) {
+async function putOwn(id, blob, fromServer) {
   const buf = await blob.arrayBuffer();
   await idbDo('readwrite', o => o.put(buf, id));
+  if (!fromServer) lsSet(K_PHN, {...lsGet(K_PHN, {}), [id]:Date.now()});
   if (ownUrl.has(id)) URL.revokeObjectURL(ownUrl.get(id));
   ownUrl.set(id, URL.createObjectURL(blob));
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 }
 async function dropOwn(id) {
+  const h = lsGet(K_PH, {}), f = lsGet(K_PHN, {}); if (h[id]) { lsSet(K_PHX, [...lsGet(K_PHX, []), h[id]]); delete h[id]; lsSet(K_PH, h); } if (f[id]) { delete f[id]; lsSet(K_PHN, f); }
   if (ownUrl.has(id)) { URL.revokeObjectURL(ownUrl.get(id)); ownUrl.delete(id); }
   try { await idbDo('readwrite', o => o.delete(id)); } catch (e) {}
 }
@@ -1371,6 +1408,12 @@ function actInfo(p, group) {
   if (a && b && re.test(sentences(note).find(x => x.includes(m[0])) || '')) for (let i = a;; i = i % 12 + 1) { act.push(i); if (i === b) break; }
   return {note, act};
 }
+// léčivé účinky a sběr: jen věty z článku, části a měsíce si uživatelka vybere sama
+const HEAL = [[3, /léčiv|léčb|léčit|léčí|bylin|fytoterap/i], [3, /protizánět|močopud|desinfek|dezinfek|antisepti|zklidň|uklidň|projímav|hojení|hojiv|odkašl|trávení|žaludk|křeč|kašel|kašl|nespavost|horeč|imunit/i], [2, /účink|působí|užív|použív/i], [1, /čaj|odvar|nálev|tinktur|mast|silic|drog/i]];
+const PICK = [[3, /(?<!\p{L})(sbír|sběr|sklíz|sklizeň|sklizn)/iu], [2, new RegExp('(?<!\\p{L})' + MONTH + '(?!\\p{L})', 'iu')], [1, /kořen|oddenk|nať|natě|list|květ|plod|semen|kůr|pupen|plodnic/i], [1, /suší|sušen|před rozkvět|za sucha|na jaře|na podzim|v létě/i]];
+const bodyText = p => sentences(body2(p).replace(/\n==+[^=]*==+/g, '\n'));
+const healText = p => pick(bodyText(p), HEAL, 3, 550, 4);
+const pickText = p => pick(bodyText(p), PICK, 2, 420, 4);
 const dangerText = p => pick(sentences(body2(p).replace(/\n==+[^=]*==+/g, '\n')), DANG, 2, 420, 4);
 function lookText(p) {
   const m = p.body.match(/\n==+\s*(?:Popis|Vzhled|Charakteristika|Znaky|Morfologie|Stavba těla|Anatomie)[^=\n]*==+\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
@@ -1409,7 +1452,7 @@ async function speciesInfo(name, latin) {
   const [t, i] = await Promise.allSettled([la ? taxonomy(la) : {}, redList(p?.item)]);
   return {p, latin:la, ok:t.status === 'fulfilled' && i.status === 'fulfilled', tax:t.value || {}, iucn:i.value || '',
     note:p && p.lang === 'cs' ? lookText(p) : '', winter:p && p.lang === 'cs' ? winterText(p) : '',
-    act:g => p && p.lang === 'cs' ? actInfo(p, g) : {note:'', act:[]}, food:p && p.lang === 'cs' ? foodText(p) : '', dang:p && p.lang === 'cs' ? dangerText(p) : ''};
+    act:g => p && p.lang === 'cs' ? actInfo(p, g) : {note:'', act:[]}, food:p && p.lang === 'cs' ? foodText(p) : '', heal:p && p.lang === 'cs' ? healText(p) : '', healNote:p && p.lang === 'cs' ? pickText(p) : '', dang:p && p.lang === 'cs' ? dangerText(p) : ''};
 }
 const plain = t => String(t || '').replace(/\s+/g, ' ').trim();
 async function wikiSpecies(name, latin) {
@@ -1437,6 +1480,7 @@ async function fillFromWiki() {
       if ($('eG').value === 'ptaci') set('eWinter', r.winter);
       if ($('eG').value !== 'rostliny') set('eFood', r.food);
       set('eDangerNote', r.dang);
+      if ($('eG').value === 'rostliny') { set('eHeal', r.heal); set('eHealNote', r.healNote); }
       if (!$('eActNote').value.trim() && !getAct().length) { const x = r.act($('eG').value); $('eActNote').value = x.note; setAct(x.act); }
       ePhoto.web(p.photo, p.photoUrl || p.url);
     }
@@ -1462,17 +1506,17 @@ $('spForm').addEventListener('submit', async e => {
     note:$('eNote').value.trim(), tags:parseTags($('eTags').value), link:$('eLink').value.trim(), ...ePhoto.value(), own,
     order:$('eOrder').value.trim(), family:$('eFamily').value.trim(), genus:$('eGenus').value.trim(), iucn:$('eIucn').value, iucnCz:$('eIucnCz').value,
     winter:$('eWinter').value.trim(), food:$('eFood').value.trim(), act:getAct(), actNote:$('eActNote').value.trim(), danger:$('eDanger').value, dangerNote:$('eDangerNote').value.trim(),
-    dangerHow:getDhow(), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
+    dangerHow:getDhow(), heal:$('eHeal').value.trim(), healNote:$('eHealNote').value.trim(), healPart:pressed('ePart'), healM:pressed('eHealM').map(Number), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
   hide('spFormOv');
   if (eFrom && store[eFrom]) { const p = store[eFrom]; p.sp = id; p.updated = Date.now(); dirty.add(p.id); }
-  saveItem(sp); openSpecies(id);
+  const more = galAfter; galAfter = false; saveItem(sp); openSpecies(id); if (more) openGalAdd(id);
 });
 
 // ---- hromadné doplnění fotek
 let filling = false;
 async function fillPhotos() {
   if (filling) return; filling = true;
-  const todo = species().filter(s => s.info < INFO).map(s => s.id); let ok = 0, fail = 0;
+  const todo = species().filter(needInfo).map(s => s.id); let ok = 0, fail = 0;
   for (let i = 0; i < todo.length; i++) {
     $('aInfo').textContent = `Hledám údaje a fotky… ${i + 1} z ${todo.length}`;
     const s0 = store[todo[i]]; if (!s0 || s0.deleted) continue;
@@ -1485,9 +1529,11 @@ async function fillPhotos() {
         if (!s.latin && r.latin && !findSpecies(r.latin)) s.latin = r.latin;
         if (first && !s.iucn) s.iucn = r.iucn;
         if (p) {
-          if (!s.food && s.group !== 'rostliny') s.food = r.food;
-          if (!s.dangerNote) s.dangerNote = r.dang;
-          if (!s.actNote && !s.act.length) { const x = r.act(s.group); s.actNote = x.note; s.act = x.act; }
+          const had = s.info || 0;
+          if (s.group === 'rostliny') { if (!s.heal) s.heal = r.heal; if (!s.healNote) s.healNote = r.healNote; }
+          if (had < 2 && !s.food && s.group !== 'rostliny') s.food = r.food;
+          if (had < 2 && !s.dangerNote) s.dangerNote = r.dang;
+          if (had < 2 && !s.actNote && !s.act.length) { const x = r.act(s.group); s.actNote = x.note; s.act = x.act; }
           if (first && !s.photo && p.photo) { s.photo = p.photo; s.photoSrc = p.photoUrl || p.url; }
           if (first && r.note && (!s.note || plain(s.note) === plain(p.text))) s.note = r.note;
           if (first && !s.winter && s.group === 'ptaci') s.winter = r.winter;
@@ -1646,16 +1692,17 @@ function galHtml(r) {
 }
 
 // ---- prohlížení
-let lbRec = null, lbI = 0, lbArm = false;
-function openLb(id, i) { lbRec = id; lbI = i; lbArm = false; renderLb(); show('lbOv'); }
+let lbRec = null, lbI = 0, lbArm = false, lbForm = false;   // lbForm: otevřeno z úprav, hlavní fotku řeší formulář
+const lbList = r => allPhotos(r).filter(p => !lbForm || !p.main);
+function openLb(id, i, form) { lbForm = !!form; lbRec = id; lbI = i; lbArm = false; renderLb(); show('lbOv'); }
 function renderLb() {
-  const r = store[lbRec], a = r && !r.deleted ? allPhotos(r) : []; if (!a.length) { hide('lbOv'); return; }
+  const r = store[lbRec], a = r && !r.deleted ? lbList(r) : []; if (!a.length) { hide('lbOv'); return; }
   lbI = (lbI + a.length) % a.length; const p = a[lbI];
   $('lbImg').innerHTML = p.url ? imgTag(p.url, p.label || r.name) : '<p>Tahle fotka je uložená v jiném zařízení.</p>';
   $('lbTitle').textContent = `${r.name}${p.label ? ' – ' + p.label : ''}`; $('lbN').textContent = `${lbI + 1} z ${a.length}${p.main ? ' · hlavní fotka' : ''}`;
   $('lbLab').value = p.label || ''; $('lbDl').innerHTML = Object.keys(labOf(r)).map(l => `<option value="${esc(l)}">`).join('');
   $('lbCred').innerHTML = p.own ? 'Vlastní fotka' : `${esc(p.credit || '')}${isHttps(p.src) ? ` <a href="${esc(p.src)}" target="_blank" rel="noopener">zdroj fotky</a>` : ''}`;
-  $('lbMain').classList.toggle('hide', !!p.main || !p.url); $('lbDel').classList.toggle('hide', !!p.main); $('lbDel').textContent = lbArm ? 'Opravdu smazat?' : 'Smazat';
+  $('lbMain').classList.toggle('hide', !!p.main || !p.url || lbForm); $('lbDel').classList.toggle('hide', !!p.main); $('lbDel').textContent = lbArm ? 'Opravdu smazat?' : 'Smazat';
   $('lbPrev').classList.toggle('hide', a.length < 2); $('lbNext').classList.toggle('hide', a.length < 2);
 }
 const lbMove = d => { lbArm = false; lbI += d; renderLb(); };
@@ -1665,17 +1712,17 @@ let lbX = null;
 $('lbImg').addEventListener('touchstart', e => { lbX = e.touches.length === 1 ? e.touches[0].clientX : null; }, {passive:true});
 $('lbImg').addEventListener('touchend', e => { if (lbX === null) return; const d = e.changedTouches[0].clientX - lbX; lbX = null; if (Math.abs(d) > 45) lbMove(d > 0 ? -1 : 1); });
 $('lbLab').addEventListener('change', () => {
-  const r = store[lbRec], p = allPhotos(r)[lbI], label = $('lbLab').value.trim().slice(0, 80);
-  saveItem(p.main ? {...r, photoLabel:label} : {...r, gallery:r.gallery.map(g => g.id === p.id ? {...g, label} : g)}); renderLb();
+  const r = store[lbRec], p = lbList(r)[lbI], label = $('lbLab').value.trim().slice(0, 80);
+  saveItem(p.main ? {...r, photoLabel:label} : {...r, gallery:r.gallery.map(g => g.id === p.id ? {...g, label} : g)}); renderLb(); redrawGal();
 });
 $('lbDel').addEventListener('click', () => {
   if (!lbArm) { lbArm = true; renderLb(); return; } lbArm = false;
-  const r = store[lbRec], p = allPhotos(r)[lbI]; if (p.own) dropOwn(gKey(r.id, p));
-  saveItem({...r, gallery:r.gallery.filter(g => g.id !== p.id)}); renderLb();
+  const r = store[lbRec], p = lbList(r)[lbI]; if (p.own) dropOwn(gKey(r.id, p));
+  saveItem({...r, gallery:r.gallery.filter(g => g.id !== p.id)}); renderLb(); redrawGal();
 });
 const readOwn = async key => { const b = await idbDo('readonly', o => o.get(key)); return b ? new Blob([b], {type:'image/jpeg'}) : null; };
 $('lbMain').addEventListener('click', async () => {
-  const r = store[lbRec], p = allPhotos(r)[lbI]; let gallery = r.gallery.filter(g => g.id !== p.id); const up = {};
+  const r = store[lbRec], p = lbList(r)[lbI]; let gallery = r.gallery.filter(g => g.id !== p.id); const up = {};
   try {
     const next = p.own ? await readOwn(gKey(r.id, p)) : null; if (p.own && !next) return;
     // dosavadní hlavní fotka se přesune do galerie, nic se neztratí
@@ -1698,7 +1745,8 @@ const renderGaLab = () => { $('gaLabs').innerHTML = Object.keys(labOf(store[gaRe
 const gaLabel = () => $('gaCustom').value.trim().slice(0, 80) || gaLab;
 $('gaLabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; gaLab = gaLab === b.textContent ? '' : b.textContent; $('gaCustom').value = ''; renderGaLab(); if ($('gaRes').innerHTML) searchCommons(); });
 $('gaCustom').addEventListener('input', () => { if ($('gaCustom').value.trim() && gaLab) { gaLab = ''; renderGaLab(); } });
-const addToGal = g => { const r = store[gaRec]; saveItem({...r, gallery:[...r.gallery, g]}); };
+const addToGal = g => { const r = store[gaRec]; saveItem({...r, gallery:[...r.gallery, g]}); redrawGal(); };
+const redrawGal = () => { if (!$('spFormOv').classList.contains('hide')) ePhoto.drawGal(); if (!$('moFormOv').classList.contains('hide')) oPhoto.drawGal(); };
 $('gaUp').addEventListener('click', () => $('gaFile').click());
 $('gaFile').addEventListener('change', async () => {
   const fs = [...$('gaFile').files]; $('gaFile').value = ''; let ok = 0, bad = 0;
@@ -1885,7 +1933,7 @@ $('moForm').addEventListener('submit', async e => {
   const f = {...(moEdit?.f || {}), hours:$('oHours').value.trim(), price:$('oPrice').value.trim()};
   const it = clean({...(moEdit || {}), id, type:'pamatky', name, lat, lng, mo, f, own, ...oPhoto.value(), info:moInfo, note:$('oNote').value.trim(), link:$('oLink').value.trim(), tags:parseTags($('oTags').value),
     months:[...$('oMonths').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.m), notes:readNotes(moEdit?.notes || [], 'oNotes', 'pamatky'), deleted:false});
-  hide('moFormOv'); st.types.pamatky = true; saveItem(it); openMon(id);
+  hide('moFormOv'); st.types.pamatky = true; const more = galAfter; galAfter = false; saveItem(it); openMon(id); if (more) openGalAdd(id);
 });
 
 // ---- hromadné doplnění
@@ -2037,47 +2085,84 @@ $('status').addEventListener('click', () => { if (mobile()) sheet(!$('sheet').cl
 // ---------- synchronizace (Supabase)
 const CFG = window.MAPA_CONFIG || {};
 const sb = (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true}}) : null;
-let session = null, syncing = false, syncTimer = null;
+let session = null, syncing = false, syncTimer = null, photoErr = '', ready = false;
 
 (() => { const d = document.createElement('div'); d.id = 'sync'; d.innerHTML = '<b></b><span></span>'; $('sub').after(d); })();
 function syncBadge(state, text) { const s = $('sync'); s.className = state; s.querySelector('span').textContent = text; }
 function idleBadge() {
+  if (storeFull) { syncBadge('err', 'Poslední změny se neuložily, úložiště je plné! Klikni na Data → Stáhnout zálohu.'); return; }
   if (!sb) syncBadge('', 'Ukládá se jen v tomto zařízení');
   else if (!session) syncBadge('wait', 'Nepřihlášeno – přihlas se v Účtu');
   else if (!navigator.onLine) syncBadge('wait', `Offline – ${dirty.size} změn čeká`);
-  else { const t = lsGet(K_SYNC, 0); syncBadge(dirty.size ? 'wait' : 'ok', dirty.size ? `${dirty.size} změn čeká na odeslání` : `Synchronizováno ${t ? new Date(t).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}) : ''}`); }
+  else { const t = lsGet(K_SYNC, 0); syncBadge(photoErr ? 'err' : dirty.size ? 'wait' : 'ok', photoErr ? photoErr : dirty.size ? `${dirty.size} změn čeká na odeslání` : `Synchronizováno ${t ? new Date(t).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}) : ''}`); }
 }
 function scheduleSync() { idleBadge(); clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); }
 
-async function sync() {
-  if (!sb || !session || syncing || !navigator.onLine) { idleBadge(); return; }
-  syncing = true; syncBadge('wait', 'Synchronizuji…');
-  try {
-    const {data, error} = await sb.from('items').select('id,data,updated_at');
+// všechny řádky po tisících (Supabase víc najednou nevrátí)
+async function pullAll() {
+  const out = [];
+  for (let from = 0;; from += 1000) {
+    const {data, error} = await sb.from('items').select('id,data').order('id').range(from, from + 999);
     if (error) throw error;
+    out.push(...(data || [])); if (!data || data.length < 1000) return out;
+  }
+}
+async function sync() {
+  if (!ready) return;                          // nejdřív se musí načíst data z tohoto zařízení
+  if (!sb || !session || syncing || !navigator.onLine) { idleBadge(); return; }
+  syncing = true; syncBadge('wait', 'Synchronizuji…'); let retry = false;
+  try {
     const remote = new Map();
-    for (const row of data || []) { const it = clean(row.data); if (it) remote.set(it.id, it); }
+    for (const row of await pullAll()) { const it = clean(row.data); if (it) remote.set(it.id, it); }
     for (const [id, r] of remote) {
       const l = store[id];
+      if (!l && /^s\d+$/.test(id) && r.updated <= 1) continue;            // ukázka, která už v aplikaci není
       if (!l || r.updated > l.updated) { store[id] = r; dirty.delete(id); }
       else if (r.updated === l.updated) dirty.delete(id);
     }
-    const push = [...dirty].map(id => store[id]).filter(it => it && (!remote.has(it.id) || it.updated > remote.get(it.id).updated));
-    if (push.length) {
-      const me = session.user.id;
-      for (let i = 0; i < push.length; i += 200) {
-        const chunk = push.slice(i, i + 200).map(it => ({user_id:me, id:it.id, data:it, updated_at:new Date(it.updated || Date.now()).toISOString()}));
-        const {error:e2} = await sb.from('items').upsert(chunk, {onConflict:'user_id,id'});
-        if (e2) throw e2;
-      }
+    const push = [...dirty].map(id => store[id]).filter(it => it && (!remote.has(it.id) || it.updated > remote.get(it.id).updated)).map(it => JSON.parse(JSON.stringify(it)));
+    const me = session.user.id;
+    for (const id of [...dirty]) if (!push.some(p => p.id === id)) dirty.delete(id);
+    for (let i = 0; i < push.length; i += 200) {
+      const chunk = push.slice(i, i + 200).map(it => ({user_id:me, id:it.id, data:it, updated_at:new Date(it.updated || Date.now()).toISOString()}));
+      const {error} = await sb.from('items').upsert(chunk, {onConflict:'user_id,id'});
+      if (error) throw error;
+      // co se mezitím změnilo, čeká dál
+      for (const c of chunk) if (!store[c.id] || store[c.id].updated === c.data.updated) dirty.delete(c.id);
     }
-    dirty.clear(); linkSpecies(); persist(); lsSet(K_SYNC, Date.now());
-    render(); idleBadge();
+    linkSpecies(); persist(); lsSet(K_SYNC, Date.now()); render();
+    photoErr = ''; try { await syncPhotos(me); } catch (e) { console.warn('Photo sync', e); photoErr = 'Zápisky uložené, fotky zatím ne'; retry = true; }
+    idleBadge();
   } catch (e) {
     console.warn('Sync error', e);
-    syncBadge('err', 'Synchronizace selhala – zkusím znovu');
-    clearTimeout(syncTimer); syncTimer = setTimeout(sync, 30000);
-  } finally { syncing = false; }
+    syncBadge('err', 'Synchronizace selhala – zkusím znovu'); retry = true;
+  } finally { syncing = false; clearTimeout(syncTimer); if (retry) syncTimer = setTimeout(sync, 30000); else if (dirty.size) syncTimer = setTimeout(sync, 1500); }
+}
+// ---- vlastní fotky v Supabase Storage (soukromý bucket „fotky“, každý uživatel má svou složku)
+// K_PH: které verze jsou už vyřízené (klíč -> cesta), K_PHN: nové v tomto zařízení, K_PHX: ke smazání na serveru
+const photoPath = (me, r, key) => `${me}/${key.replace('#', '__')}${key === r.id ? '__main_' + r.own : ''}.jpg`.replace(/[^\w./-]/g, '_');
+async function syncPhotos(me) {
+  const box = sb.storage.from('fotky'), want = [...species(), ...monuments()].flatMap(r => ownKeys(r).map(key => ({key, path:photoPath(me, r, key)})));
+  let n = 0;
+  for (const {key, path} of want) {
+    const have = lsGet(K_PH, {}), fresh = lsGet(K_PHN, {});
+    const local = ownUrl.has(key) ? await readOwn(key) : null, mine = local && (fresh[key] || !have[key]);
+    if (have[key] === path && local && !fresh[key]) continue;
+    syncBadge('wait', `Ukládám fotky… ${++n}`);
+    if (mine) {
+      const {error} = await box.upload(path, local, {contentType:'image/jpeg', upsert:true}); if (error) throw error;
+      if (have[key] && have[key] !== path) lsSet(K_PHX, [...lsGet(K_PHX, []), have[key]]);
+      const f = lsGet(K_PHN, {}); if (f[key] === fresh[key]) { delete f[key]; lsSet(K_PHN, f); }
+    } else {
+      const {data, error} = await box.download(path);
+      if (error || !data) { if (error && /not.?found|400|404/i.test(`${error.message} ${error.statusCode || error.status || ''}`)) continue; throw error || new Error('download'); }   // druhé zařízení ji ještě neodeslalo
+      await putOwn(key, data, true);
+    }
+    const h = lsGet(K_PH, {}); h[key] = path; lsSet(K_PH, h);
+  }
+  const del = lsGet(K_PHX, []).filter(p => !want.some(w => w.path === p));
+  if (del.length) { const {error} = await box.remove(del); if (error) throw error; lsSet(K_PHX, []); }
+  if (n) render();
 }
 addEventListener('online', scheduleSync);
 addEventListener('offline', idleBadge);
@@ -2086,7 +2171,7 @@ setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 12000
 
 function renderAcct() {
   $('acctInfo').textContent = sb
-    ? 'Přihlášením se body, zápisky a okruhy synchronizují mezi všemi tvými zařízeními (počítač, iPhone).'
+    ? 'Po přihlášení se karty, zápisky, okruhy i vlastní fotky samy ukládají na internet a jsou stejné ve všech tvých zařízeních (počítač, iPhone).'
     : 'Synchronizace zatím není nastavená: v souboru config.js chybí adresa a klíč Supabase. Postup je v návodu. Do té doby se vše ukládá jen v tomto zařízení.';
   $('acctLogin').classList.toggle('hide', !sb || !!session);
   $('acctIn').classList.toggle('hide', !session);
@@ -2180,7 +2265,8 @@ async function start() {
   for (const id in store) { const it = clean(store[id]); if (it) store[id] = it; else delete store[id]; }
   linkSpecies(); persist();
   render(); idleBadge();
-  loadOwn().then(() => { if (ownUrl.size) { renderAtlas(); renderMon(); } }).catch(() => {});
+  try { await loadOwn(); if (ownUrl.size) { renderAtlas(); renderMon(); } } catch (e) {}
+  ready = true;
   if (sb) { const {data} = await sb.auth.getSession(); session = data.session; renderAcct(); idleBadge(); if (session) sync(); }
 }
 start();
