@@ -244,8 +244,13 @@ main{position:relative}
 .red{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:wrap}
 .red b{color:#fff;border-radius:6px;padding:3px 8px;font-size:13px;min-width:36px;text-align:center}.red small{color:var(--mut)}
 .phed{display:flex;gap:14px;align-items:center;margin:12px 0 4px}.phed>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.prev{width:96px;height:96px;flex:none;border-radius:12px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
-.prev img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:6px;align-items:start}.pt{min-width:0}
+.prev{width:100%;aspect-ratio:1;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:28px;color:var(--mut);cursor:pointer}
+.prev img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 25%}
+.prev.add{border:2px dashed var(--mut);background:transparent;color:var(--acc)}.prev.add:hover{border-color:var(--acc)}.plus{font-size:44px;font-weight:300;line-height:1}
+.pt small{display:block;font-size:14px;font-weight:600;padding:5px 2px 0;text-align:center;overflow-wrap:anywhere}
+.lpk{width:100%;min-width:0;min-height:40px;margin-top:5px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font-size:14px;font-weight:600;padding:4px 6px}@media(pointer:coarse){.lpk{font-size:16px;padding:4px 2px}}
+.phb2{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;margin-top:4px}
 .nrow{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;display:grid;gap:6px}
 @media(max-width:560px){.hdr{grid-template-columns:minmax(0,1fr) 38%;grid-template-areas:"a p" "b b";padding:16px 20px 0;gap:4px 14px}.hp2{margin-top:48px}.ph.side{min-height:110px}.ph.side img{max-height:230px}}
 .sb{padding:4px 20px 20px}
@@ -293,6 +298,10 @@ main{position:relative}
 #lbImg{background:#0c1a22;border-radius:12px;min-height:160px;display:grid;place-items:center;overflow:hidden;color:#fff}#lbImg img{max-width:100%;max-height:60dvh;display:block}
 .lbn{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.lbn .sm{font-size:22px;min-width:52px;line-height:1}.lbn span{margin:auto;color:var(--mut);font-size:14px}
 #lbCred a{color:var(--acc)}
+#drawBar{position:absolute;z-index:1150;left:10px;right:10px;bottom:22px;margin:auto;max-width:640px;background:var(--panel);border-radius:14px;box-shadow:0 6px 24px rgb(0 0 0/.3);padding:12px}
+.dwr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.dwr+.dwr{margin-top:8px}.dwr input{flex:1 1 140px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;font-size:16px}
+#drawBar button:disabled{opacity:.45}
+.drawing #searchBar,.drawing #gbifBar{display:none}.pen #map{touch-action:none;cursor:crosshair!important}.pen .leaflet-interactive{cursor:crosshair!important}
 /* spodní lišta a nabídka v mobilu */
 #nav,#menuBtn{display:none}
 @media(max-width:900px){
@@ -315,6 +324,7 @@ main{position:relative}
   .status{order:-1;min-height:34px;padding:2px 14px 8px;text-align:center}
   .scrollp{padding-bottom:0}
   .leaflet-bottom{bottom:58px}
+  #drawBar{bottom:8px}.drawing aside{display:none}
   [data-view=notes] aside{top:0;height:auto;transform:none;border-radius:0;box-shadow:none;border-top:0;transition:none}
   [data-view=notes] .grip,[data-view=notes] .status{display:none}
   #pickHint{white-space:normal;width:max-content;max-width:calc(100% - 24px);text-align:center;border-radius:14px}
@@ -381,6 +391,13 @@ main{position:relative}
       <div class="sf"><input id="sq" type="search" placeholder="Hledat na mapě" aria-label="Hledat místo nebo můj bod" enterkeyhint="search"><button type="submit" aria-label="Hledat">&#9906;</button></div>
       <ul id="sres"></ul>
     </form>
+    <div id="drawBar" class="hide" role="region" aria-label="Kreslení oblasti">
+      <b id="dwTitle"></b>
+      <p class="hint" style="margin:2px 0 8px">Drž tlačítko myši (nebo prst) a objeď oblast dokola. Obrys se sám uzavře.</p>
+      <div class="dwr"><div class="seg"><button type="button" id="dwPen">🖍️ Kreslit</button><button type="button" id="dwPan">✋ Posunout</button></div><button type="button" class="sm" id="dwUndo">Zpět o tah</button></div>
+      <div class="dwr"><input id="dwName" aria-label="Název oblasti" placeholder="Název oblasti"><button type="button" class="sm" id="dwDel" style="color:#c0233f">Smazat oblast</button><button type="button" class="sm" id="dwCancel">Zrušit</button><button type="button" class="sm pri" id="dwSave">Uložit</button></div>
+      <p class="hint" id="dwMsg" role="status" style="margin:4px 0 0"></p>
+    </div>
     <div id="gbifBar" class="hide">
       <input id="gbifQ" type="search" placeholder="Druh česky nebo latinsky, např. dudek" autocomplete="off" aria-label="Hledat druh v GBIF">
       <ul id="gbifSug"></ul>
@@ -467,15 +484,13 @@ main{position:relative}
     <p class="hint">Stačí název a uložit, poloha a údaje se zkusí najít na Wikipedii.</p>
     <button type="button" class="linkbtn" id="oFill">Doplnit údaje a fotku z internetu</button>
     <p class="hint" id="oMsg" role="status"></p>
-    <div class="phed"><div id="oPrev" class="prev"></div><div><b id="oPrevT"></b>
-      <button type="button" class="sm" id="oOwnBtn">Nahrát vlastní fotku</button>
+    <label>Fotky</label>
+    <div class="ptiles" id="oGal"><div class="pt"><button type="button" id="oPrev" class="prev"></button><div id="oLabBox"></div></div><button type="button" class="prev add" id="oGalAdd" aria-label="Přidat další fotku"><span class="plus" aria-hidden="true">+</span></button></div>
+    <div class="phb2"><span class="hint" id="oPrevT"></span>
+      <button type="button" class="linkbtn" id="oOwnBtn">Nahrát vlastní</button>
       <button type="button" class="linkbtn" id="oOwnDel">Vrátit fotku z internetu</button>
-      <button type="button" class="linkbtn" id="oWebDel">Odebrat fotku</button>
-      <input type="file" id="oFile" accept="image/*" hidden></div></div>
-    <label id="oLabL">Co je na hlavní fotce</label><div class="hp" id="oLab" role="group" aria-labelledby="oLabL"></div>
-    <input id="oLabC" aria-label="Vlastní popisek hlavní fotky" placeholder="nebo vlastní popisek" style="margin-top:6px">
-    <label>Další fotky</label><p class="hint" id="oGalT"></p><div class="gal" id="oGal"></div>
-    <button type="button" class="sm" id="oGalAdd" style="margin-top:8px">+ Přidat další fotku</button>
+      <button type="button" class="linkbtn" id="oWebDel">Odebrat</button></div>
+    <input type="file" id="oFile" accept="image/*" hidden>
     <p class="hint" id="oLocT"></p><input type="hidden" id="oLat"><input type="hidden" id="oLng">
     <button type="button" class="sm" id="oPick">Vybrat polohu v mapě</button>
     <label for="oCat">Druh památky</label><select id="oCat"></select>
@@ -507,11 +522,9 @@ main{position:relative}
 
 <div class="ov hide" id="gaOv" role="dialog" aria-modal="true" aria-labelledby="gaTitle">
   <div class="dlg"><h2 id="gaTitle">Přidat fotku</h2>
-    <label id="gaLl">1. Co na ní je (nepovinné)</label><div class="hp" id="gaLabs" role="group" aria-labelledby="gaLl"></div>
-    <input id="gaCustom" aria-label="Vlastní popisek" placeholder="nebo vlastní popisek, např. zimní šat" style="margin-top:8px">
-    <label>2. Odkud ji vzít</label>
     <button type="button" class="sm pri" id="gaUp">Nahrát vlastní fotky</button><input type="file" id="gaFile" accept="image/*" multiple hidden>
     <form id="gaForm" class="ar" style="margin-top:10px"><input id="gaQ" type="search" aria-label="Hledat fotky na internetu" enterkeyhint="search"><button type="submit" class="sm">Hledat na internetu</button></form>
+    <p class="hint">Hledáš třeba samici nebo mládě? Připiš za název anglicky <b>female</b>, <b>male</b>, <b>juvenile</b> nebo <b>flower</b>.</p>
     <p class="hint" id="gaMsg" role="status"></p><div class="gal" id="gaRes"></div>
     <div class="da stick"><button type="button" class="btn pri" id="gaClose">Hotovo</button></div></div>
 </div>
@@ -541,15 +554,13 @@ main{position:relative}
     <input id="eLatin" placeholder="např. Alcedo atthis" autocapitalize="off">
     <button type="button" class="linkbtn" id="eFill">Doplnit údaje a fotku z internetu</button>
     <p class="hint" id="eMsg" role="status"></p>
-    <div class="phed"><div id="ePrev" class="prev"></div><div><b id="ePrevT"></b>
-      <button type="button" class="sm" id="eOwnBtn">Nahrát vlastní fotku</button>
+    <label>Fotky</label>
+    <div class="ptiles" id="eGal"><div class="pt"><button type="button" id="ePrev" class="prev"></button><div id="eLabBox"></div></div><button type="button" class="prev add" id="eGalAdd" aria-label="Přidat další fotku"><span class="plus" aria-hidden="true">+</span></button></div>
+    <div class="phb2"><span class="hint" id="ePrevT"></span>
+      <button type="button" class="linkbtn" id="eOwnBtn">Nahrát vlastní</button>
       <button type="button" class="linkbtn" id="eOwnDel">Vrátit fotku z internetu</button>
-      <button type="button" class="linkbtn" id="eWebDel">Odebrat fotku</button>
-      <input type="file" id="eFile" accept="image/*" hidden></div></div>
-    <label id="eLabL">Co je na hlavní fotce</label><div class="hp" id="eLab" role="group" aria-labelledby="eLabL"></div>
-    <input id="eLabC" aria-label="Vlastní popisek hlavní fotky" placeholder="nebo vlastní popisek" style="margin-top:6px">
-    <label>Další fotky</label><p class="hint" id="eGalT"></p><div class="gal" id="eGal"></div>
-    <button type="button" class="sm" id="eGalAdd" style="margin-top:8px">+ Přidat další fotku</button>
+      <button type="button" class="linkbtn" id="eWebDel">Odebrat</button></div>
+    <input type="file" id="eFile" accept="image/*" hidden>
     <label for="eG">Skupina</label><select id="eG"></select>
     <label id="eHl">Prostředí (i více najednou)</label>
     <div class="hp" id="eH" role="group" aria-labelledby="eHl"></div>
@@ -563,6 +574,7 @@ main{position:relative}
       <label id="eActL">Hnízdění</label>
       <div class="mp" id="eAct" role="group" aria-labelledby="eActL"></div>
       <textarea id="eActNote" aria-label="Poznámka k tomuto období" placeholder="Např. hnízdí jednou ročně, nejaktivnější je za soumraku" style="margin-top:6px"></textarea>
+      <label>Oblast výskytu</label><button type="button" class="sm" id="eDraw">🖍️ Uložit a nakreslit oblast na mapě</button>
       <div id="eDayBox"><label id="eDayL">Denní aktivita (i více možností)</label><div class="hp" id="eDay" role="group" aria-labelledby="eDayL"></div></div>
       <label for="eNote">Popis (jak vypadá, hlavní znaky)</label>
       <textarea id="eNote" style="min-height:130px"></textarea>
@@ -740,6 +752,6 @@ main{position:relative}
 <script src="config.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
