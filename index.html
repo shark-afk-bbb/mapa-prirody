@@ -280,6 +280,16 @@ main{position:relative}
 .where select,.where input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px;font-size:16px}
 .where .wsel{width:100%;max-width:none}.wn1{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wn1 input{flex:1 1 150px}.wn1 select{flex:0 0 136px}
 .pop .pa button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:8px}
+.gal button{border:0;background:transparent;padding:0;text-align:left;border-radius:10px}
+.gal .ph{border-radius:10px;--g:#5b6d74}.gal .ph .ico{font-size:28px}
+.gal small{display:block;font-size:13px;font-weight:600;padding:4px 2px 0;overflow-wrap:anywhere}#gaRes small{font-weight:400;font-size:12px;color:var(--mut)}#gaRes button:disabled .ph{outline:3px solid #17955a}#gaRes button:disabled small{color:#17775a;font-weight:700}
+.phb{border:0;background:transparent;padding:0;width:100%;display:block;border-radius:12px;cursor:zoom-in}
+.pl1{display:block;font-size:13px;font-weight:600;margin-top:4px}
+.dlg.lb{width:min(900px,100%)}.lbt{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.lbt h2{margin:6px 0 12px}.lbt .close{position:static;float:none;margin:0;flex:none}
+#lbImg{background:#0c1a22;border-radius:12px;min-height:160px;display:grid;place-items:center;overflow:hidden;color:#fff}#lbImg img{max-width:100%;max-height:60dvh;display:block}
+.lbn{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.lbn .sm{font-size:22px;min-width:52px;line-height:1}.lbn span{margin:auto;color:var(--mut);font-size:14px}
+#lbCred a{color:var(--acc)}
 /* spodní lišta a nabídka v mobilu */
 #nav,#menuBtn{display:none}
 @media(max-width:900px){
@@ -488,6 +498,26 @@ main{position:relative}
   </form>
 </div>
 
+<div class="ov hide" id="gaOv" role="dialog" aria-modal="true" aria-labelledby="gaTitle">
+  <div class="dlg"><h2 id="gaTitle">Přidat fotku</h2>
+    <label id="gaLl">1. Co na ní je (nepovinné)</label><div class="hp" id="gaLabs" role="group" aria-labelledby="gaLl"></div>
+    <input id="gaCustom" aria-label="Vlastní popisek" placeholder="nebo vlastní popisek, např. zimní šat" style="margin-top:8px">
+    <label>2. Odkud ji vzít</label>
+    <button type="button" class="sm pri" id="gaUp">Nahrát vlastní fotky</button><input type="file" id="gaFile" accept="image/*" multiple hidden>
+    <form id="gaForm" class="ar" style="margin-top:10px"><input id="gaQ" type="search" aria-label="Hledat fotky na internetu" enterkeyhint="search"><button type="submit" class="sm">Hledat na internetu</button></form>
+    <p class="hint" id="gaMsg" role="status"></p><div class="gal" id="gaRes"></div>
+    <div class="da stick"><button type="button" class="btn pri" id="gaClose">Hotovo</button></div></div>
+</div>
+
+<div class="ov hide" id="lbOv" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+  <div class="dlg lb"><div class="lbt"><h2 id="lbTitle"></h2><button type="button" class="close" id="lbClose" aria-label="Zavřít">×</button></div>
+    <div id="lbImg"></div>
+    <div class="lbn"><button type="button" class="sm" id="lbPrev" aria-label="Předchozí fotka">‹</button><span id="lbN"></span><button type="button" class="sm" id="lbNext" aria-label="Další fotka">›</button></div>
+    <p class="hint" id="lbCred"></p>
+    <label for="lbLab">Popisek</label><input id="lbLab" list="lbDl" placeholder="např. samice"><datalist id="lbDl"></datalist>
+    <div class="da"><button type="button" class="btn" id="lbDel" style="color:#c0233f;margin-right:auto">Smazat</button><button type="button" class="btn" id="lbMain">Nastavit jako hlavní</button></div></div>
+</div>
+
 <div class="ov hide" id="wpOv" role="dialog" aria-modal="true" aria-labelledby="wpTitle">
   <div class="dlg"><h2 id="wpTitle">Vybrat zajímavosti z Wikipedie</h2><p class="hint" id="wpMsg" role="status"></p><ul class="pl" id="wpList"></ul>
     <div class="da"><button type="button" class="btn pri" id="wpClose">Hotovo</button></div></div>
@@ -692,6 +722,6 @@ main{position:relative}
 <script src="config.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

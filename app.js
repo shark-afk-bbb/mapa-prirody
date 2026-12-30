@@ -92,13 +92,16 @@ const cleanMo = m => { m = m && typeof m === 'object' ? m : {}; const t = (k,n) 
   if (m.builder && !patron && !architect) { const a = String(m.builder).slice(0,400).split(/;\s*architekt\s+/i); patron = a[0].trim(); architect = (a[1] || '').trim(); }
   return {cat:MCAT[m.cat] ? m.cat : '', country:t('country',120), year:t('year',120), patron, architect,
     patronInfo:t('patronInfo',3000), architectInfo:t('architectInfo',3000), why:t('why',4000), culture:t('culture',200), style:t('style',200), hist:t('hist',6000), unesco:!!m.unesco}; };
+// další fotky na kartě; own = fotka je v IndexedDB pod klíčem „id karty#id fotky“
+const cleanGal = a => Array.isArray(a) ? a.filter(g => g && g.id && (g.own || isHttps(g.url))).slice(0,60).map(g => ({id:String(g.id), label:String(g.label || '').slice(0,80),
+  url:g.own ? '' : String(g.url).slice(0,800), src:String(g.src || '').slice(0,500), credit:String(g.credit || '').slice(0,300), own:!!g.own})) : [];
 // karta druhu: na rozdíl od bodu nemá souřadnice; body na ni odkazují přes it.sp
 function cleanSpecies(x) {
   const s = {kind:'species', id:String(x.id || uid('sp_')), type:'priroda', name:String(x.name || '').slice(0,200), latin:String(x.latin || '').slice(0,200),
     group:GROUPS[x.group] ? x.group : '', habitat:cleanHabs(x.habitat), status:['seen','want'].includes(x.status) ? x.status : '',
     months:Array.isArray(x.months) ? [...new Set(x.months.map(Number).filter(m => m>=1 && m<=12))] : [],
     tags:Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0,40) : [], f:{},
-    note:String(x.note || '').slice(0,5000), link:String(x.link || '').slice(0,500), photo:String(x.photo || '').slice(0,800), photoSrc:String(x.photoSrc || '').slice(0,500), own:String(x.own || '').slice(0,40),
+    note:String(x.note || '').slice(0,5000), link:String(x.link || '').slice(0,500), photo:String(x.photo || '').slice(0,800), photoSrc:String(x.photoSrc || '').slice(0,500), own:String(x.own || '').slice(0,40), gallery:cleanGal(x.gallery), photoLabel:String(x.photoLabel || '').slice(0,80), photoCredit:String(x.photoCredit || '').slice(0,300),
     order:String(x.order || '').slice(0,120), family:String(x.family || '').slice(0,120), genus:String(x.genus || '').slice(0,120),
     iucn:IUCN[x.iucn] ? x.iucn : '', iucnCz:IUCN[x.iucnCz] ? x.iucnCz : '', winter:String(x.winter || '').slice(0,3000), food:String(x.food || '').slice(0,3000), actNote:String(x.actNote || '').slice(0,3000),
     act:Array.isArray(x.act) ? [...new Set(x.act.map(Number).filter(m => m>=1 && m<=12))].sort((a,b) => a-b) : [],
@@ -126,7 +129,7 @@ function clean(x) {
   if (x.type === 'akce' && it.f.days) { it.note = [it.note, `Počet dní: ${it.f.days}`].filter(Boolean).join('\n'); delete it.f.days; }
   it.status = ['seen','want'].includes(x.status) ? x.status : ''; it.country = String(x.country || '').slice(0,120);
   if (it.type === 'pamatky') Object.assign(it, {mo:cleanMo(x.mo), note:String(x.note || '').slice(0,6000),
-    photo:String(x.photo || '').slice(0,800), photoSrc:String(x.photoSrc || '').slice(0,500), own:String(x.own || '').slice(0,40), info:+x.info || 0});
+    photo:String(x.photo || '').slice(0,800), photoSrc:String(x.photoSrc || '').slice(0,500), own:String(x.own || '').slice(0,40), gallery:cleanGal(x.gallery), photoLabel:String(x.photoLabel || '').slice(0,80), photoCredit:String(x.photoCredit || '').slice(0,300), info:+x.info || 0});
   return it.name && isFinite(it.lat) && isFinite(it.lng) ? it : null;
 }
 function cleanF(f) {
@@ -1110,7 +1113,7 @@ function renderSpecies() {
   <div class="hdr">
     <div class="ha"><h2 id="spTitle">${esc(sp.name)}</h2>${sp.latin ? `<p class="lt">${esc(sp.latin)}</p>` : ''}
       ${tax.length ? `<dl class="tax">${tax.map(([k,x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : ''}</div>
-    <div class="hp2">${spPhoto(sp, 'side')}${!own && isHttps(sp.photo) && isHttps(sp.photoSrc) ? `<a class="fs" href="${esc(sp.photoSrc)}" target="_blank" rel="noopener">zdroj fotky</a>` : ''}</div>
+    <div class="hp2">${spImg(sp) ? `<button type="button" class="phb" data-lb="0" aria-label="Zvětšit fotku">${spPhoto(sp, 'side')}</button>` : spPhoto(sp, 'side')}${sp.photoLabel ? `<span class="pl1">${esc(sp.photoLabel)}</span>` : ''}${!own && isHttps(sp.photo) && isHttps(sp.photoSrc) ? `<a class="fs" href="${esc(sp.photoSrc)}" target="_blank" rel="noopener">zdroj fotky</a>` : ''}</div>
     <div class="hb"><h3>Kde se nachází</h3>
       <p class="env">${esc([GROUPS[sp.group], habsText(sp.habitat)].filter(Boolean).join(' · ')) || 'Prostředí nezadané'}</p>
       <h3 class="mv">Místo výskytu</h3>
@@ -1119,6 +1122,7 @@ function renderSpecies() {
       <div class="seg" role="group" aria-label="Můj stav">${Object.entries(STAT).map(([k,l]) => `<button data-stat="${k}" aria-pressed="${sp.status === k}">${k === 'seen' ? '✓' : '★'} ${l}</button>`).join('')}</div></div>
   </div>
   <div class="sb">
+    ${galHtml(sp)}
     <h3>Kdy</h3>
     <div class="bar">${MS.map((x,i) => `<span class="${m && m.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>
     <p class="hint">${esc(spMonthsText(m))}${m && !sp.months.length ? ' (podle míst)' : ''}</p>
@@ -1148,6 +1152,8 @@ $('spBox').addEventListener('click', e => {
   const sp = store[curSp]; if (!sp) return;
   const d = b.dataset;
   if (d.edn) { const [i,k] = d.edn.split('|'); openNote(i, k); return; }
+  if (d.lb) { openLb(sp.id, +d.lb); return; }
+  if (d.act === 'addphoto') { openGalAdd(sp.id); return; }
   if (d.stat) { saveItem({...sp, status:sp.status === d.stat ? '' : d.stat}); return; }
   if (d.place) { hide('spOv'); setView('map'); goTo(d.place); return; }
   if (d.act === 'close') hide('spOv');
@@ -1156,7 +1162,7 @@ $('spBox').addEventListener('click', e => {
   else if (d.act === 'note') openNote(sp.id);
   else if (d.act === 'wiki') openWikiPick(sp.id);
   else if (d.act === 'edit') openSpForm(sp);
-  else if (d.act === 'del') { if (!spDelArm) { spDelArm = true; b.textContent = 'Opravdu smazat kartu?'; return; } hide('spOv'); if (sp.own) dropOwn(sp.id); removeItem(sp.id); }
+  else if (d.act === 'del') { if (!spDelArm) { spDelArm = true; b.textContent = 'Opravdu smazat kartu?'; return; } hide('spOv'); dropAll(sp); removeItem(sp.id); }
 });
 
 // ---- formulář druhu
@@ -1242,7 +1248,7 @@ function photoEditor(p) {
   return {
     open(r) { rec = r || null; pend = undefined; src = r?.photoSrc || ''; el('Photo').value = r?.photo || ''; el('File').value = ''; preview(); },
     web(url, from) { if (url && !el('Photo').value) { el('Photo').value = url; src = from; } preview(); },
-    value() { const photo = el('Photo').value.trim(); return {photo, photoSrc:photo ? src : ''}; },
+    value() { const photo = el('Photo').value.trim(); return {photo, photoSrc:photo ? src : '', photoCredit:photo && photo === rec?.photo ? rec.photoCredit || '' : ''}; },
     // vrátí značku vlastní fotky, nebo null, když se ji nepodařilo uložit
     async save(id) {
       if (pend === null) { dropOwn(id); return ''; }
@@ -1270,9 +1276,12 @@ async function dropOwn(id) {
   if (ownUrl.has(id)) { URL.revokeObjectURL(ownUrl.get(id)); ownUrl.delete(id); }
   try { await idbDo('readwrite', o => o.delete(id)); } catch (e) {}
 }
+// klíče všech vlastních fotek na kartě (hlavní i galerie)
+const ownKeys = r => [...(r.own ? [r.id] : []), ...r.gallery.filter(g => g.own).map(g => `${r.id}#${g.id}`)];
+const dropAll = r => ownKeys(r).forEach(dropOwn);
 async function loadOwn() {
-  for (const sp of [...species(), ...monuments()]) if (sp.own && !ownUrl.has(sp.id)) {
-    const b = await idbDo('readonly', o => o.get(sp.id)); if (b) ownUrl.set(sp.id, URL.createObjectURL(new Blob([b], {type:'image/jpeg'})));
+  for (const k of [...species(), ...monuments()].flatMap(ownKeys)) if (!ownUrl.has(k)) {
+    const b = await idbDo('readonly', o => o.get(k)); if (b) ownUrl.set(k, URL.createObjectURL(new Blob([b], {type:'image/jpeg'})));
   }
 }
 $('eCancel').addEventListener('click', () => { eReq++; hide('spFormOv'); });
@@ -1573,11 +1582,12 @@ function renderMonCard() {
   $('moBox').innerHTML = `<button class="close" data-act="close" aria-label="Zavřít">×</button>
   <div class="hdr">
     <div class="ha"><h2 id="moTitle">${esc(it.name)}</h2>${m.unesco ? '<span class="un">Světové dědictví UNESCO</span>' : ''}${facts.length ? dl(facts) : ''}</div>
-    <div class="hp2">${moPhoto(it, 'side')}${!own && isHttps(it.photo) && isHttps(it.photoSrc) ? `<a class="fs" href="${esc(it.photoSrc)}" target="_blank" rel="noopener">zdroj fotky</a>` : ''}</div>
+    <div class="hp2">${spImg(it) ? `<button type="button" class="phb" data-lb="0" aria-label="Zvětšit fotku">${moPhoto(it, 'side')}</button>` : moPhoto(it, 'side')}${it.photoLabel ? `<span class="pl1">${esc(it.photoLabel)}</span>` : ''}${!own && isHttps(it.photo) && isHttps(it.photoSrc) ? `<a class="fs" href="${esc(it.photoSrc)}" target="_blank" rel="noopener">zdroj fotky</a>` : ''}</div>
     <div class="hb"><div class="ra"><button class="sm" data-act="map">Ukázat na mapě</button><button class="sm" data-act="trip">${inT ? 'Odebrat z okruhu' : 'Do okruhu'}</button></div>
       <div class="seg" role="group" aria-label="Můj stav">${Object.entries(MSTAT).map(([k,l]) => `<button data-stat="${k}" aria-pressed="${it.status === k}">${k === 'seen' ? '✓' : '★'} ${l}</button>`).join('')}</div></div>
   </div>
   <div class="sb">
+    ${galHtml(it)}
     <h3>Kdy jet</h3>
     <div class="bar">${MS.map((x,i) => `<span class="${it.months.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>
     <p class="hint">${it.months.length ? esc(monthsText(it)) : 'Měsíce nezadané, na mapě se ukazuje celoročně. Vybereš je přes Upravit vše.'}</p>
@@ -1599,6 +1609,8 @@ function renderMonCard() {
 $('moBox').addEventListener('click', e => {
   const b = e.target.closest('button'), it = store[curMo]; if (!b || !it) return; const d = b.dataset;
   if (d.edn) { const [i,k] = d.edn.split('|'); openNote(i, k); return; }
+  if (d.lb) { openLb(it.id, +d.lb); return; }
+  if (d.act === 'addphoto') { openGalAdd(it.id); return; }
   if (d.stat) { saveItem({...it, status:it.status === d.stat ? '' : d.stat}); return; }
   if (d.act === 'close') hide('moOv');
   else if (d.act === 'map') { hide('moOv'); goTo(it.id); }
@@ -1606,8 +1618,119 @@ $('moBox').addEventListener('click', e => {
   else if (d.act === 'note') openNote(it.id);
   else if (d.act === 'wiki') openWikiPick(it.id);
   else if (d.act === 'edit') openMonForm(it);
-  else if (d.act === 'del') { if (!moDelArm) { moDelArm = true; b.textContent = 'Opravdu smazat památku?'; return; } hide('moOv'); if (it.own) dropOwn(it.id); removeItem(it.id); }
+  else if (d.act === 'del') { if (!moDelArm) { moDelArm = true; b.textContent = 'Opravdu smazat památku?'; return; } hide('moOv'); dropAll(it); removeItem(it.id); }
 });
+
+// ---------- galerie: víc fotek na kartě (samec, samice, mládě, květ, plod…), vlastní i z Wikimedia Commons
+const LAB = {
+  zvire:{'Samec':'male', 'Samice':'female', 'Mládě':'juvenile', 'Dospělec':'adult', 'Hnízdo a vejce':'nest eggs', 'Stopy':'tracks', 'Detail':'close-up'},
+  rostliny:{'Celá rostlina':'plant', 'List':'leaf', 'Květ':'flower', 'Plod':'fruit', 'Semena':'seeds', 'Kůra':'bark', 'Detail':'close-up'},
+  pamatky:{'Celek':'', 'Interiér':'interior', 'Detail':'detail', 'Z výšky':'aerial view', 'Historický snímek':'historical photograph', 'Plán':'plan'}
+};
+const labOf = r => r.type === 'pamatky' ? LAB.pamatky : r.group === 'rostliny' ? LAB.rostliny : LAB.zvire;
+const gKey = (id, g) => `${id}#${g.id}`;
+const gUrl = (r, g) => g.own ? ownUrl.get(gKey(r.id, g)) || '' : g.url;
+// hlavní fotka + galerie jako jeden seznam pro prohlížení
+const allPhotos = r => [...(spImg(r) ? [{main:true, url:spImg(r), label:r.photoLabel, own:!!(r.own && ownUrl.get(r.id)), src:r.photoSrc, credit:r.photoCredit}] : []), ...r.gallery.map(g => ({...g, g, url:gUrl(r, g)}))];
+const imgTag = (u, alt) => `<img src="${esc(u)}" alt="${esc(alt || '')}"${u.startsWith('blob:') ? '' : ' loading="lazy" crossorigin="anonymous"'}>`;
+function galHtml(r) {
+  const n = spImg(r) ? 1 : 0;
+  return `<h3>Fotky</h3>${r.gallery.length ? `<div class="gal">${r.gallery.map((g,i) => { const u = gUrl(r, g);
+    return `<button type="button" data-lb="${i + n}"><span class="ph"><span class="ico" aria-hidden="true">🖼️</span>${u ? imgTag(u) : ''}</span><small>${esc(g.label || 'Bez popisku')}</small></button>`; }).join('')}</div>` : ''}
+    <div class="ra"><button class="sm" data-act="addphoto">+ Přidat fotku</button></div>`;
+}
+
+// ---- prohlížení
+let lbRec = null, lbI = 0, lbArm = false;
+function openLb(id, i) { lbRec = id; lbI = i; lbArm = false; renderLb(); show('lbOv'); }
+function renderLb() {
+  const r = store[lbRec], a = r && !r.deleted ? allPhotos(r) : []; if (!a.length) { hide('lbOv'); return; }
+  lbI = (lbI + a.length) % a.length; const p = a[lbI];
+  $('lbImg').innerHTML = p.url ? imgTag(p.url, p.label || r.name) : '<p>Tahle fotka je uložená v jiném zařízení.</p>';
+  $('lbTitle').textContent = `${r.name}${p.label ? ' – ' + p.label : ''}`; $('lbN').textContent = `${lbI + 1} z ${a.length}${p.main ? ' · hlavní fotka' : ''}`;
+  $('lbLab').value = p.label || ''; $('lbDl').innerHTML = Object.keys(labOf(r)).map(l => `<option value="${esc(l)}">`).join('');
+  $('lbCred').innerHTML = p.own ? 'Vlastní fotka' : `${esc(p.credit || '')}${isHttps(p.src) ? ` <a href="${esc(p.src)}" target="_blank" rel="noopener">zdroj fotky</a>` : ''}`;
+  $('lbMain').classList.toggle('hide', !!p.main || !p.url); $('lbDel').classList.toggle('hide', !!p.main); $('lbDel').textContent = lbArm ? 'Opravdu smazat?' : 'Smazat';
+  $('lbPrev').classList.toggle('hide', a.length < 2); $('lbNext').classList.toggle('hide', a.length < 2);
+}
+const lbMove = d => { lbArm = false; lbI += d; renderLb(); };
+$('lbPrev').addEventListener('click', () => lbMove(-1)); $('lbNext').addEventListener('click', () => lbMove(1)); $('lbClose').addEventListener('click', () => hide('lbOv'));
+document.addEventListener('keydown', e => { if ($('lbOv').classList.contains('hide') || e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') lbMove(-1); if (e.key === 'ArrowRight') lbMove(1); });
+let lbX = null;
+$('lbImg').addEventListener('touchstart', e => { lbX = e.touches.length === 1 ? e.touches[0].clientX : null; }, {passive:true});
+$('lbImg').addEventListener('touchend', e => { if (lbX === null) return; const d = e.changedTouches[0].clientX - lbX; lbX = null; if (Math.abs(d) > 45) lbMove(d > 0 ? -1 : 1); });
+$('lbLab').addEventListener('change', () => {
+  const r = store[lbRec], p = allPhotos(r)[lbI], label = $('lbLab').value.trim().slice(0, 80);
+  saveItem(p.main ? {...r, photoLabel:label} : {...r, gallery:r.gallery.map(g => g.id === p.id ? {...g, label} : g)}); renderLb();
+});
+$('lbDel').addEventListener('click', () => {
+  if (!lbArm) { lbArm = true; renderLb(); return; } lbArm = false;
+  const r = store[lbRec], p = allPhotos(r)[lbI]; if (p.own) dropOwn(gKey(r.id, p));
+  saveItem({...r, gallery:r.gallery.filter(g => g.id !== p.id)}); renderLb();
+});
+const readOwn = async key => { const b = await idbDo('readonly', o => o.get(key)); return b ? new Blob([b], {type:'image/jpeg'}) : null; };
+$('lbMain').addEventListener('click', async () => {
+  const r = store[lbRec], p = allPhotos(r)[lbI]; let gallery = r.gallery.filter(g => g.id !== p.id); const up = {};
+  try {
+    const next = p.own ? await readOwn(gKey(r.id, p)) : null; if (p.own && !next) return;
+    // dosavadní hlavní fotka se přesune do galerie, nic se neztratí
+    if (isHttps(r.photo)) gallery = [{id:uid('g'), label:r.own ? '' : r.photoLabel, url:r.photo, src:r.photoSrc, credit:r.photoCredit, own:false}, ...gallery];
+    if (r.own) { const old = await readOwn(r.id); if (old) { const g = {id:uid('g'), label:r.photoLabel, url:'', src:'', credit:'', own:true}; await putOwn(gKey(r.id, g), old); gallery = [g, ...gallery]; } }
+    if (p.own) { await putOwn(r.id, next); await dropOwn(gKey(r.id, p)); Object.assign(up, {own:Date.now().toString(36), photo:'', photoSrc:'', photoCredit:''}); }
+    else { if (r.own) await dropOwn(r.id); Object.assign(up, {own:'', photo:p.url, photoSrc:p.src, photoCredit:p.credit}); }
+    saveItem({...store[lbRec], ...up, photoLabel:p.label, gallery}); lbI = 0; renderLb();
+  } catch (e) { $('lbCred').textContent = 'Fotku se nepodařilo přesunout, v zařízení asi není dost místa.'; }
+});
+
+// ---- přidání
+let gaRec = null, gaLab = '', gaRes = [], gaReq = 0;
+function openGalAdd(id) {
+  const r = store[id]; if (!r) return; gaRec = id; gaLab = ''; gaRes = []; gaReq++;
+  $('gaTitle').textContent = `Přidat fotku – ${r.name}`; $('gaCustom').value = ''; $('gaQ').value = r.latin || (r.type === 'pamatky' ? shortName(r.name) : r.name);
+  $('gaRes').innerHTML = ''; $('gaMsg').textContent = ''; renderGaLab(); show('gaOv');
+}
+const renderGaLab = () => { $('gaLabs').innerHTML = Object.keys(labOf(store[gaRec])).map(l => `<button type="button" aria-pressed="${l === gaLab}">${esc(l)}</button>`).join(''); };
+const gaLabel = () => $('gaCustom').value.trim().slice(0, 80) || gaLab;
+$('gaLabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; gaLab = gaLab === b.textContent ? '' : b.textContent; $('gaCustom').value = ''; renderGaLab(); if ($('gaRes').innerHTML) searchCommons(); });
+$('gaCustom').addEventListener('input', () => { if ($('gaCustom').value.trim() && gaLab) { gaLab = ''; renderGaLab(); } });
+const addToGal = g => { const r = store[gaRec]; saveItem({...r, gallery:[...r.gallery, g]}); };
+$('gaUp').addEventListener('click', () => $('gaFile').click());
+$('gaFile').addEventListener('change', async () => {
+  const fs = [...$('gaFile').files]; $('gaFile').value = ''; let ok = 0, bad = 0;
+  for (const f of fs) {
+    $('gaMsg').textContent = `Ukládám fotku ${ok + bad + 1} z ${fs.length}…`;
+    try { const g = {id:uid('g'), label:gaLabel(), url:'', src:'', credit:'', own:true}; await putOwn(gKey(gaRec, g), await shrink(f)); addToGal(g); ok++; } catch (e) { bad++; }
+  }
+  if (fs.length) $('gaMsg').textContent = `Přidáno: ${ok}${bad ? `. Nepodařilo se uložit: ${bad} (zkus formát JPG, nebo v zařízení není dost místa)` : ''}.`;
+});
+const NOIMG = /\b(map|range|distribution|mapa|logo|icon|coat of arms|stamp|skeleton|skull|specimen|egg collection|MHNT|audio|spectrogram)\b/i;
+async function searchCommons() {
+  const base = $('gaQ').value.trim(), r = store[gaRec], my = ++gaReq; if (!base) return;
+  const kw = labOf(r)[gaLab] || $('gaCustom').value.trim(); $('gaMsg').textContent = 'Hledám fotky…'; $('gaRes').innerHTML = '';
+  const get = async q => {
+    const j = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=24&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=500&iiextmetadatafilter=Artist|LicenseShortName|ImageDescription&format=json&formatversion=2&origin=*`).then(x => { if (!x.ok) throw new Error('commons'); return x.json(); });
+    return (j.query?.pages || []).sort((a,b) => a.index - b.index);
+  };
+  const txt = h => { const d = new DOMParser().parseFromString(String(h || ''), 'text/html'); return (d.body.textContent || '').replace(/\s+/g, ' ').trim(); };
+  try {
+    let a = await get(kw ? `${base} ${kw}` : base), wide = false;
+    if (kw && a.length < 3) { a = [...a, ...await get(base)]; wide = true; }
+    if (my !== gaReq) return;
+    const seen = new Set();
+    gaRes = a.filter(p => !seen.has(p.pageid) && seen.add(p.pageid)).map(p => { const ii = p.imageinfo?.[0] || {}, m = ii.extmetadata || {};
+      return {title:p.title.replace(/^File:|\.\w+$/g, ''), url:ii.thumburl || '', src:ii.descriptionurl || '', desc:txt(m.ImageDescription?.value).slice(0, 300), credit:[txt(m.Artist?.value).slice(0, 100), txt(m.LicenseShortName?.value)].filter(Boolean).join(', ')}; })
+      .filter(p => isHttps(p.url) && !SPIDER_EN.test(p.title + ' ' + p.desc) && !SPIDER_CS.test(p.title + ' ' + p.desc) && (gaLab === 'Plán' || !NOIMG.test(p.title)));
+    $('gaMsg').textContent = gaRes.length ? `${wide ? 'Přesně k popisku je fotek málo, ukazuji i ostatní. ' : ''}Klepni na fotku a přidá se${gaLabel() ? ` s popiskem „${gaLabel()}“` : ''}.` : 'Nic jsem nenašla. Zkus jiný název, nejlépe latinský.';
+    $('gaRes').innerHTML = gaRes.map((p,i) => `<button type="button" data-i="${i}" title="${esc(p.title)}"><span class="ph">${imgTag(p.url)}</span><small>${esc(p.title.slice(0, 60))}</small></button>`).join('');
+  } catch (e) { if (my === gaReq) $('gaMsg').textContent = 'Fotky teď nejdou hledat (jsi online?).'; }
+}
+$('gaForm').addEventListener('submit', e => { e.preventDefault(); searchCommons(); });
+$('gaRes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const p = gaRes[+b.dataset.i];
+  b.disabled = true; b.querySelector('small').textContent = `✓ přidáno${gaLabel() ? ': ' + gaLabel() : ''}`;
+  addToGal({id:uid('g'), label:gaLabel(), url:p.url, src:p.src, credit:p.credit, own:false});
+});
+$('gaClose').addEventListener('click', () => { gaReq++; hide('gaOv'); });
 
 // ---- výběr zajímavostí z kapitol článku na Wikipedii (památky i druhy)
 let wpRec = null, wpList = [], wpPage = null, wpReq = 0;
@@ -2002,8 +2125,8 @@ $('copyBtn').addEventListener('click', async () => {
 const toData = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
 $('dlBtn').addEventListener('click', async () => {
   const photos = [];
-  for (const sp of [...species(), ...monuments()]) if (sp.own && ownUrl.has(sp.id)) {
-    try { photos.push({kind:'photo', id:sp.id, data:await toData(await fetch(ownUrl.get(sp.id)).then(r => r.blob()))}); } catch (e) { $('dataMsg').textContent = 'Některou vlastní fotku se do zálohy nepodařilo přidat.'; }
+  for (const k of [...species(), ...monuments()].flatMap(ownKeys)) if (ownUrl.has(k)) {
+    try { photos.push({kind:'photo', id:k, data:await toData(await fetch(ownUrl.get(k)).then(r => r.blob()))}); } catch (e) { $('dataMsg').textContent = 'Některou vlastní fotku se do zálohy nepodařilo přidat.'; }
   }
   const blob = new Blob([exportJson(photos)], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -2024,7 +2147,7 @@ async function importText(txt) {
     it.updated = now + n; it.deleted = false; store[it.id] = it; dirty.add(it.id); n++;
   }
   let ph = 0;
-  for (const x of arr) if (x && x.kind === 'photo' && store[x.id] && /^data:image\//.test(x.data || '')) {
+  for (const x of arr) if (x && x.kind === 'photo' && store[String(x.id).split('#')[0]] && /^data:image\//.test(x.data || '')) {
     try { const [head, b64] = x.data.split(','), bin = atob(b64);
       await putOwn(x.id, new Blob([Uint8Array.from(bin, c => c.charCodeAt(0))], {type:head.slice(5).split(';')[0]})); ph++; } catch (e) {}
   }
