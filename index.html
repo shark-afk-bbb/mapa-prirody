@@ -250,6 +250,7 @@ main{position:relative}
 .sb .bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
 .sb .bar span{font-size:11px;text-align:center;padding:5px 0;border-radius:4px;background:var(--line);color:var(--mut)}
 .sb .bar span.y{background:#0f7a48;color:#fff}
+.sb .bar.act span.y{background:#a34a00}
 .sb .tx{white-space:pre-wrap;margin:0 0 6px}
 .sb a,.hdr a{color:var(--acc)}.sb .ln{margin:12px 0 0}
 .close{position:sticky;top:10px;float:right;margin:10px 10px -54px 0;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgb(16 35 44/.75);color:#fff;font-size:26px;line-height:1}
@@ -436,8 +437,15 @@ main{position:relative}
       <label>Měsíce, kdy se dá vidět</label>
       <div class="mp" id="eMonths"></div>
       <p class="hint">Když nic nevybereš, vezmou se měsíce z míst na mapě.</p>
+      <label id="eActL">Hnízdění</label>
+      <div class="mp" id="eAct" role="group" aria-labelledby="eActL"></div>
+      <textarea id="eActNote" aria-label="Poznámka k tomuto období" placeholder="Např. hnízdí jednou ročně, nejaktivnější je za soumraku" style="margin-top:6px"></textarea>
       <label for="eNote">Popis (jak vypadá, hlavní znaky)</label>
       <textarea id="eNote" style="min-height:130px"></textarea>
+      <label for="eFood">Potrava</label><textarea id="eFood" placeholder="Čím se živí"></textarea>
+      <label for="eDanger">Nebezpečnost pro člověka</label><select id="eDanger"></select>
+      <label id="eDhl">Čím může ublížit</label><div class="hp" id="eDhow" role="group" aria-labelledby="eDhl"></div>
+      <label for="eDangerNote">Poznámka k nebezpečnosti</label><textarea id="eDangerNote" placeholder="Např. napadá jen při obraně mláďat, držet odstup"></textarea>
       <label>Zajímavosti</label>
       <div id="eNotes"></div>
       <button type="button" class="sm" id="eNoteAdd">+ Přidat zajímavost</button>
@@ -607,6 +615,6 @@ main{position:relative}
 <script src="config.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

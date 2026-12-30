@@ -76,6 +76,12 @@ const spKey = s => fold(s).trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g
 // stupně ohrožení podle Červeného seznamu
 const IUCN = {LC:['málo dotčený','#1f7a45'], NT:['téměř ohrožený','#5f7300'], VU:['zranitelný','#946200'], EN:['ohrožený','#b34700'], CR:['kriticky ohrožený','#b3202c'],
   EW:['vyhynulý ve volné přírodě','#4a3a55'], EX:['vyhynulý','#1c1c1c'], DD:['chybí údaje','#5b6d74']};
+// nebezpečnost pro člověka: stupeň vybírá uživatelka, aplikace ho nikdy neurčuje sama
+const DANGER = {none:['Neškodné','✓','#1f7a45'], care:['Opatrnost na místě','!','#946200'], high:['Nebezpečné','⚠','#b3202c']};
+const DHOW = {bite:'jed při kousnutí nebo bodnutí', eat:'jedovaté při snědení', touch:'jedovaté nebo dráždivé na dotek', force:'síla, zuby nebo drápy', ill:'může přenášet nemoci'};
+// název období pod „Kdy“ podle skupiny
+const actName = g => g === 'ptaci' ? 'Hnízdění' : g === 'rostliny' ? 'Kvetení a plody' : 'Doba vyšší aktivity';
+const INFO = 2;                               // verze doplňování údajů: 1 = základ, 2 = i potrava a nebezpečnost
 // karta druhu: na rozdíl od bodu nemá souřadnice; body na ni odkazují přes it.sp
 function cleanSpecies(x) {
   const s = {kind:'species', id:String(x.id || uid('sp_')), type:'priroda', name:String(x.name || '').slice(0,200), latin:String(x.latin || '').slice(0,200),
@@ -84,7 +90,9 @@ function cleanSpecies(x) {
     tags:Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0,40) : [], f:{},
     note:String(x.note || '').slice(0,5000), link:String(x.link || '').slice(0,500), photo:String(x.photo || '').slice(0,800), photoSrc:String(x.photoSrc || '').slice(0,500), own:String(x.own || '').slice(0,40),
     order:String(x.order || '').slice(0,120), family:String(x.family || '').slice(0,120), genus:String(x.genus || '').slice(0,120),
-    iucn:IUCN[x.iucn] ? x.iucn : '', iucnCz:IUCN[x.iucnCz] ? x.iucnCz : '', winter:String(x.winter || '').slice(0,3000), info:+x.info || 0,
+    iucn:IUCN[x.iucn] ? x.iucn : '', iucnCz:IUCN[x.iucnCz] ? x.iucnCz : '', winter:String(x.winter || '').slice(0,3000), food:String(x.food || '').slice(0,3000), actNote:String(x.actNote || '').slice(0,3000),
+    act:Array.isArray(x.act) ? [...new Set(x.act.map(Number).filter(m => m>=1 && m<=12))].sort((a,b) => a-b) : [],
+    danger:DANGER[x.danger] ? x.danger : '', dangerHow:Array.isArray(x.dangerHow) ? Object.keys(DHOW).filter(k => x.dangerHow.includes(k)) : [], dangerNote:String(x.dangerNote || '').slice(0,3000), info:+x.info || 0,
     notes:cleanNotes(x.notes), updated:+x.updated || 0, deleted:!!x.deleted};
   return s.name ? s : null;
 }
@@ -994,7 +1002,7 @@ function spMatches(sp, pts, skip) {
   if (st.aq) {
     const q = st.aq.toLowerCase();
     if (q.startsWith('#')) { const t = normTag(q); if (t && !sp.tags.some(x => x.startsWith(t))) return false; }
-    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
+    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, sp.food, sp.actNote, sp.dangerNote, DANGER[sp.danger]?.[0], ...sp.dangerHow.map(k => DHOW[k]), ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
   }
   return true;
 }
@@ -1034,7 +1042,7 @@ function renderAtlas() {
   $('aFilt').setAttribute('aria-expanded', !$('aMore').classList.contains('hide'));
   const any = nf || st.aGroup || st.aq || set.size;
   const unk = set.size ? fit.filter(r => !r.m).length : 0;
-  const noPh = species().filter(s => !s.info).length;
+  const noPh = species().filter(s => s.info < INFO).length;
   $('aInfo').innerHTML = `<span>${vis.length} ${plural(vis.length,'druh','druhy','druhů')}${any ? ` z ${all.length}` : ''}${unk ? ` · ${unk} bez zadaných měsíců` : ''}</span>`
     + (any ? '<button class="linkbtn" data-act="clear">Zrušit filtry</button>' : '')
     + (noPh && !filling ? `<button class="linkbtn" data-act="fill">Doplnit údaje a fotky (${noPh})</button>` : '');
@@ -1080,9 +1088,16 @@ function renderSpecies() {
     <h3>Kdy</h3>
     <div class="bar">${MS.map((x,i) => `<span class="${m && m.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>
     <p class="hint">${esc(spMonthsText(m))}${m && !sp.months.length ? ' (podle míst)' : ''}</p>
+    <h3>${actName(sp.group)}</h3>
+    ${sp.act.length ? `<div class="bar act">${MS.map((x,i) => `<span class="${sp.act.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>` : ''}
+    ${sp.actNote ? `<p class="tx" style="margin-top:6px">${esc(sp.actNote)}</p>` : sp.act.length ? '' : '<p class="hint">Zatím nevyplněno.</p>'}
     <h3>Popis</h3>
     ${sp.note ? `<p class="tx">${esc(sp.note)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}
     ${isHttps(sp.link) ? `<p class="ln"><a href="${esc(sp.link)}" target="_blank" rel="noopener">${/wikipedia\.org/.test(sp.link) ? 'Celý článek na Wikipedii' : 'Více na webu'}</a></p>` : ''}
+    ${sp.group !== 'rostliny' || sp.food ? `<h3>Potrava</h3>${sp.food ? `<p class="tx">${esc(sp.food)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}` : ''}
+    <h3>Nebezpečnost pro člověka</h3>
+    ${sp.danger ? `<p class="red"><b style="background:${DANGER[sp.danger][2]}">${DANGER[sp.danger][1]} ${DANGER[sp.danger][0]}</b>${sp.dangerHow.length ? ` <span>${sp.dangerHow.map(k => DHOW[k]).join(', ')}</span>` : ''}</p>` : `<p class="hint">Stupeň zatím nezadaný.</p>`}
+    ${sp.dangerNote ? `<p class="tx">${esc(sp.dangerNote)}</p>` : ''}
     <h3>Zajímavosti</h3>
     ${notes.map(({it, n}) => noteHtml(it, n)).join('')}
     <div class="ra"><button class="sm" data-act="note">+ Zajímavost</button></div>
@@ -1124,6 +1139,9 @@ function openSpForm(sp, preset) {
   $('eNote').value = sp?.note || ''; $('eTags').value = sp?.tags.length ? sp.tags.map(t => '#' + t).join(' ') : '';
   $('eOrder').value = sp?.order || ''; $('eFamily').value = sp?.family || ''; $('eGenus').value = sp?.genus || '';
   $('eIucn').value = sp?.iucn || ''; $('eIucnCz').value = sp?.iucnCz || ''; $('eWinter').value = sp?.winter || '';
+  $('eActNote').value = sp?.actNote || ''; setAct(sp?.act || []);
+  $('eFood').value = sp?.food || ''; $('eDanger').value = sp?.danger || ''; $('eDangerNote').value = sp?.dangerNote || '';
+  $('eDhow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', !!sp && sp.dangerHow.includes(b.dataset.d)));
   $('eNotes').innerHTML = ''; (sp?.notes || []).forEach(addNoteRow);
   ePend = undefined; eInfo = sp?.info || 0; $('eFile').value = ''; showWinter();
   $('eLink').value = sp?.link || ''; $('ePhoto').value = sp?.photo || ''; ePhotoSrc = sp?.photoSrc || '';
@@ -1132,7 +1150,14 @@ function openSpForm(sp, preset) {
   show('spFormOv'); if (!sp) $('eName').focus();
 }
 for (const id of ['eIucn','eIucnCz']) $(id).innerHTML = '<option value="">Nezadáno</option>' + Object.entries(IUCN).map(([k,x]) => `<option value="${k}">${k} – ${x[0]}</option>`).join('');
-const showWinter = () => $('eWinterBox').classList.toggle('hide', $('eG').value !== 'ptaci' && !$('eWinter').value);
+$('eDanger').innerHTML = '<option value="">Nezadáno</option>' + Object.entries(DANGER).map(([k,x]) => `<option value="${k}">${x[0]}</option>`).join('');
+$('eDhow').innerHTML = Object.entries(DHOW).map(([k,x]) => `<button type="button" data-d="${k}" aria-pressed="false">${x}</button>`).join('');
+$('eDhow').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+$('eAct').innerHTML = $('fMonths').innerHTML;
+$('eAct').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+const setAct = a => $('eAct').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', a.includes(+b.dataset.m)));
+const getAct = () => [...$('eAct').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.m);
+const showWinter = () => { $('eWinterBox').classList.toggle('hide', $('eG').value !== 'ptaci' && !$('eWinter').value); $('eActL').textContent = actName($('eG').value); };
 $('eG').addEventListener('change', showWinter);
 // zajímavosti přímo ve formuláři
 function addNoteRow(n) {
@@ -1258,6 +1283,29 @@ const LOOK = [[2,/zbarven|peř|srst|kožich|skvrn|pruh|kresb/i], [2,/charakteris
   [1,/hlav|zobák|křídl|ocas|ploutv|nohy|končetin|uši|ouš|oči|očí|hřbet|břich|hřív|roh/i], [1,/sam(ec|ci|ice)|mláď/i], [1,/květ|list|plod|stonk|kmen|korun|kůr/i],
   [-2,/hnízd|potrav|loví|sluch|zrak|vejc|populac/i]];
 const WINT = [[3,/zimoviš|zimuj|přezimuj|přezimov/i], [2,/(?<!\p{L})(tažn|přelétav)|stál(ý|í|ým|ými)\s+(pt|druh)|částečně tažn/iu], [2,/přes zimu|zimní období|na zimu/i], [1,/migruj|odlét|táhn|přilét|zalét/i], [1,/Afri|Evrop|Asi|Středomoř|Čes|Indi|Ameri/]];
+const FOOD = [[2,/potrav|živí se|žer|požír|loví|kořist|spás|konzumuj|všežrav|býložrav|masožrav|jídelníč|sbírá|filtruj/i], [1,/hmyz|semen|plod|ryb|savc|hlodav|rostlin|tráv|bezobratl|krevet|kril|plankton|nektar|listí|lososy?|bobul/i], [-2,/vývrž|predátor|nepřít|je kořistí|mláďat/i]];
+const DANG = [[2,/člověk|lid(i|í|em|mi|ský)(?!\p{L})/iu], [2,/nebezpečn|jedovat|útoč|útok|napad(á|n|l)|smrteln|neškodn|žahav|toxick|otrav/i]];
+const body2 = p => p.body.replace(/\n==+\s*(Odkazy|Reference|Externí odkazy|Literatura)[\s\S]*$/i, '');
+function foodText(p) {
+  const m = body2(p).match(/\n(==+)\s*(?:Potrava|Strava|Výživa|Potravní|Jídelníček|Lov)[^=\n]*==+\s*\n([\s\S]*?)(?=\n==|$)/i);
+  const t = m && pick(sentences(m[2]), FOOD, 3, 480, 0);
+  return t && t.length > 30 ? t : pick(sentences(body2(p).replace(/\n==+[^=]*==+/g, '\n')), FOOD, 2, 420, 3);
+}
+// hnízdění / kvetení / doba vyšší aktivity: věta z článku a měsíce, jen když je v ní jasné „od … do …“
+const MON = ['led(?:en|na|nu)','únor(?:a|u)?','březen|březn[au]','duben|dubn[au]','květen|květn[au]','červen(?!e?c)|červn[au]','červene?c(?:e|i)?','srpen|srpn[au]','září','říjen|říjn[au]','listopad(?:u)?','prosinec|prosinc[ei]'];
+const MONTH = '(' + MON.join('|') + ')', SEASON = /(?<!\p{L})(na jaře|v létě|na podzim|v zimě|soumra|za svítání|v noci|noční|ve dne|denní)/iu;
+const monthNo = w => MON.findIndex(m => new RegExp('^(?:' + m + ')$', 'i').test(w)) + 1;
+const ACT = {ptaci:/hnízd|snůšk|vejc/i, rostliny:/kvet|plod|dozráv/i, x:/říje(?!n)|páří|páření|rozmnož|aktivn|migrac|migruj|klad/i};
+function actInfo(p, group) {
+  const re = ACT[group] || ACT.x, list = sentences(body2(p).replace(/\n==+[^=]*==+/g, '\n'));
+  const note = pick(list, [[3,re], [2,new RegExp('(?<!\\p{L})' + MONTH + '(?!\\p{L})','iu')], [1,SEASON], [1,group === 'ptaci' ? /^Hnízdí|hnízdní (období|sez)|klade/i : /období|sez[oó]n/i]], 2, 420, group === 'ptaci' ? 5 : 4);
+  const m = note.match(new RegExp('(?:od|mezi)\\s+(?:(?:začátku|počátku|poloviny|konce|pozdního|časného)\\s+)?' + MONTH + '\\s+(?:až\\s+)?(?:do|a)\\s+(?:(?:začátku|počátku|poloviny|konce|pozdního|časného)\\s+)?' + MONTH, 'i'));
+  const a = m ? monthNo(m[1]) : 0, b = m ? monthNo(m[2]) : 0, act = [];
+  // měsíce ber jen z věty, která mluví přímo o tom období, ne třeba o tahu
+  if (a && b && re.test(sentences(note).find(x => x.includes(m[0])) || '')) for (let i = a;; i = i % 12 + 1) { act.push(i); if (i === b) break; }
+  return {note, act};
+}
+const dangerText = p => pick(sentences(body2(p).replace(/\n==+[^=]*==+/g, '\n')), DANG, 2, 420, 4);
 function lookText(p) {
   const m = p.body.match(/\n==+\s*(?:Popis|Vzhled|Charakteristika|Znaky|Morfologie|Stavba těla|Anatomie)[^=\n]*==+\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
   const sec = m ? m[1].split(/\n===+\s*(?:Hlas|Taxonom|Podobn|Záměn)/i)[0].replace(/\n===+[^=]*===+/g, '\n') : '';
@@ -1294,7 +1342,8 @@ async function speciesInfo(name, latin) {
   const la = latin || p?.full.match(LATIN_RE)?.[1] || '';
   const [t, i] = await Promise.allSettled([la ? taxonomy(la) : {}, redList(p?.item)]);
   return {p, latin:la, ok:t.status === 'fulfilled' && i.status === 'fulfilled', tax:t.value || {}, iucn:i.value || '',
-    note:p && p.lang === 'cs' ? lookText(p) : '', winter:p && p.lang === 'cs' ? winterText(p) : ''};
+    note:p && p.lang === 'cs' ? lookText(p) : '', winter:p && p.lang === 'cs' ? winterText(p) : '',
+    act:g => p && p.lang === 'cs' ? actInfo(p, g) : {note:'', act:[]}, food:p && p.lang === 'cs' ? foodText(p) : '', dang:p && p.lang === 'cs' ? dangerText(p) : ''};
 }
 const plain = t => String(t || '').replace(/\s+/g, ' ').trim();
 async function wikiSpecies(name, latin) {
@@ -1320,9 +1369,12 @@ async function fillFromWiki() {
       set('eName', p.title); set('eLink', p.url);
       if (!$('eNote').value.trim() || plain($('eNote').value) === plain(p.text)) $('eNote').value = r.note || $('eNote').value;
       if ($('eG').value === 'ptaci') set('eWinter', r.winter);
+      if ($('eG').value !== 'rostliny') set('eFood', r.food);
+      set('eDangerNote', r.dang);
+      if (!$('eActNote').value.trim() && !getAct().length) { const x = r.act($('eG').value); $('eActNote').value = x.note; setAct(x.act); }
       if (!$('ePhoto').value && p.photo) { $('ePhoto').value = p.photo; ePhotoSrc = p.photoUrl || p.url; }
     }
-    if (r.ok) eInfo = 1;
+    if (r.ok) eInfo = INFO;
     showWinter(); previewPhoto(); $('eMoreBox').open = true;
     $('eMsg').textContent = p ? `Doplněno z článku „${p.title}“${p.lang === 'en' ? ' (anglická Wikipedie, bez českého popisu)' : ''}. Zkontroluj a uprav podle sebe.`
       : 'Na Wikipedii jsem druh nenašla. Můžeš ho uložit i tak.';
@@ -1348,7 +1400,8 @@ $('spForm').addEventListener('submit', async e => {
     months:[...document.querySelectorAll('#eMonths button[aria-pressed=true]')].map(b => +b.dataset.m),
     note:$('eNote').value.trim(), tags:parseTags($('eTags').value), link:$('eLink').value.trim(), photo, photoSrc:photo ? ePhotoSrc : '', own,
     order:$('eOrder').value.trim(), family:$('eFamily').value.trim(), genus:$('eGenus').value.trim(), iucn:$('eIucn').value, iucnCz:$('eIucnCz').value,
-    winter:$('eWinter').value.trim(), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
+    winter:$('eWinter').value.trim(), food:$('eFood').value.trim(), act:getAct(), actNote:$('eActNote').value.trim(), danger:$('eDanger').value, dangerNote:$('eDangerNote').value.trim(),
+    dangerHow:[...$('eDhow').querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.d), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
   hide('spFormOv');
   if (eFrom && store[eFrom]) { const p = store[eFrom]; p.sp = id; p.updated = Date.now(); dirty.add(p.id); }
   saveItem(sp); openSpecies(id);
@@ -1359,7 +1412,7 @@ $('ePhoto').addEventListener('input', () => { ePhotoSrc = ''; previewPhoto(); })
 let filling = false;
 async function fillPhotos() {
   if (filling) return; filling = true;
-  const todo = species().filter(s => !s.info).map(s => s.id); let ok = 0, fail = 0;
+  const todo = species().filter(s => s.info < INFO).map(s => s.id); let ok = 0, fail = 0;
   for (let i = 0; i < todo.length; i++) {
     $('aInfo').textContent = `Hledám údaje a fotky… ${i + 1} z ${todo.length}`;
     const s0 = store[todo[i]]; if (!s0 || s0.deleted) continue;
@@ -1367,17 +1420,21 @@ async function fillPhotos() {
       const r = await speciesInfo(s0.name, s0.latin), p = r.p, s = store[todo[i]];
       if (s && !s.deleted) {
         // doplňuje jen prázdná pole; popis přepíše jen tehdy, když je to nezměněný úvod z Wikipedie
-        for (const k of ['order','family','genus']) if (!s[k] && r.tax[k]) s[k] = r.tax[k];
+        const first = !s.info;                 // co už jednou doplnila, znovu nevrací (mohla jsi to smazat schválně)
+        if (first) for (const k of ['order','family','genus']) if (!s[k] && r.tax[k]) s[k] = r.tax[k];
         if (!s.latin && r.latin && !findSpecies(r.latin)) s.latin = r.latin;
-        if (!s.iucn) s.iucn = r.iucn;
+        if (first && !s.iucn) s.iucn = r.iucn;
         if (p) {
-          if (!s.photo && p.photo) { s.photo = p.photo; s.photoSrc = p.photoUrl || p.url; }
-          if (r.note && (!s.note || plain(s.note) === plain(p.text))) s.note = r.note;
-          if (!s.winter && s.group === 'ptaci') s.winter = r.winter;
-          if (!s.link) s.link = p.url;
+          if (!s.food && s.group !== 'rostliny') s.food = r.food;
+          if (!s.dangerNote) s.dangerNote = r.dang;
+          if (!s.actNote && !s.act.length) { const x = r.act(s.group); s.actNote = x.note; s.act = x.act; }
+          if (first && !s.photo && p.photo) { s.photo = p.photo; s.photoSrc = p.photoUrl || p.url; }
+          if (first && r.note && (!s.note || plain(s.note) === plain(p.text))) s.note = r.note;
+          if (first && !s.winter && s.group === 'ptaci') s.winter = r.winter;
+          if (first && !s.link) s.link = p.url;
           ok++;
         }
-        if (r.ok) s.info = 1;
+        if (r.ok) s.info = INFO;
         s.updated = Date.now(); dirty.add(s.id);
       }
       fail = 0;
