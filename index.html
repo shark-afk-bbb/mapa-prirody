@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mapa přírody</title>
-<meta name="description" content="Atlas druhů a mapa světa pro plánování cest podle měsíců: zvířata, rostliny, akce, zajímavá místa a zápisník zajímavostí.">
+<meta name="description" content="Atlas druhů a mapa světa pro plánování cest podle měsíců: zvířata, rostliny, památky, festivaly, zajímavá místa a zápisník zajímavostí.">
 <meta name="theme-color" content="#0b4f63">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -231,10 +231,13 @@ main{position:relative}
 .hdr{display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-areas:"a p" "b p";gap:4px 20px;padding:20px 68px 0 20px;align-content:start;grid-template-rows:auto 1fr}
 .ha{grid-area:a}.hb{grid-area:b}.hp2{grid-area:p}
 .hdr h2{margin:0 0 2px;font-size:24px}.hdr h3{font-size:16px;margin:12px 0 4px}
+.hdr h3.mv{font-size:20px;margin:16px 0 2px}
+.hdr .pl b{font-size:14px;font-weight:600}.hdr .pl small{font-size:12px}
 .hdr .seg{display:flex;margin-top:14px}.env{margin:0 0 4px}
 .tax{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;margin:8px 0 0;font-size:14px}
 .tax dt{color:var(--mut)}.tax dd{margin:0;overflow-wrap:break-word}
 .ph.side{aspect-ratio:auto;min-height:140px;border-radius:12px}
+.ph.side:has(img){min-height:0!important}
 .ph.side .ico{position:absolute;font-size:60px}
 .ph.side img{position:relative;inset:auto;height:auto;max-height:320px;object-position:50% 20%}
 .fs{display:block;font-size:12px;color:var(--mut)!important;margin-top:4px;text-align:right}
@@ -253,6 +256,7 @@ main{position:relative}
 .sb .bar.act span.y{background:#a34a00}
 .sb .tx{white-space:pre-wrap;margin:0 0 6px}
 .sb a,.hdr a{color:var(--acc)}.sb .ln{margin:12px 0 0}
+.who{font-size:13px;color:var(--mut);font-weight:600;margin:10px 0 2px}.wn{margin:0 0 2px;font-weight:650}
 .close{position:sticky;top:10px;float:right;margin:10px 10px -54px 0;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgb(16 35 44/.75);color:#fff;font-size:26px;line-height:1}
 .pl{list-style:none;margin:0 0 8px;padding:0}
 .pl button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 0;min-height:44px}
@@ -270,11 +274,17 @@ main{position:relative}
 #mCards .cb .mt{font-size:13px}
 .pagebox small{display:block;color:var(--mut);font-size:13px}
 [data-view=pamatky] #months{display:none}
+.seg.stat{justify-self:start;max-width:100%}.seg.stat button{flex:1 0 auto}
+.amore,.row{align-items:flex-start}
+.where{flex:1 1 220px;max-width:560px}.row .where{flex:1 1 140px;max-width:none}
+.where select,.where input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px;font-size:16px}
+.where .wsel{width:100%;max-width:none}.wn1{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wn1 input{flex:1 1 150px}.wn1 select{flex:0 0 136px}
+.pop .pa button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* spodní lišta a nabídka v mobilu */
 #nav,#menuBtn{display:none}
 @media(max-width:900px){
-  #nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;flex:none;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + var(--sb));z-index:1300;position:relative}
-  #nav button{border:0;background:transparent;min-height:52px;font-size:11px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+  #nav{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr));align-items:center;flex:none;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + var(--sb));z-index:1300;position:relative}
+  #nav button{border:0;background:transparent;min-height:52px;white-space:nowrap;font-size:11px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
   #nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #nav button[aria-pressed=true]{color:light-dark(#0b6e8a,#5cc4e0)}
   #navAdd span{width:50px;height:50px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:400;line-height:1;transition:transform .15s}
@@ -299,7 +309,7 @@ main{position:relative}
   .cardov .dlg,.formov .dlg{width:100%;max-height:calc(100dvh - var(--st) - 12px);border-radius:16px 16px 0 0}
   .cardov .sb,.formov .da.stick{padding-bottom:calc(20px + var(--sb))}
 }
-@media(max-width:560px){.amore .seg{width:100%}.amore .seg button{padding:6px 8px}.amore select{max-width:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 12px 24px}.ph .ico{font-size:40px}.cb{padding:8px 9px 9px}.cb .nm{font-size:15px}}
+@media(max-width:560px){.seg.stat{width:100%}.seg.stat button{padding:6px 6px;font-size:13px}.amore select{max-width:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 12px 24px}.ph .ico{font-size:40px}.cb{padding:8px 9px 9px}.cb .nm{font-size:15px}}
 </style>
 </head>
 <body>
@@ -308,9 +318,9 @@ main{position:relative}
   <div class="top">
     <div>
       <h1 id="headline">Mapa přírody</h1>
-      <p id="sub">Příroda, historie, památky, akce, festivaly a zážitky podle měsíce</p>
+      <p id="sub">Příroda, historie, památky, festivaly a zážitky</p>
     </div>
-    <div class="seg" id="vsw" role="group" aria-label="Zobrazení"><button data-view-btn="atlas">Atlas</button><button data-view-btn="pamatky">Památky</button><button data-view-btn="map">Mapa</button></div>
+    <div class="seg" id="vsw" role="group" aria-label="Zobrazení"><button data-view-btn="atlas">Flóra a fauna</button><button data-view-btn="pamatky">Památky</button><button data-view-btn="map">Mapa</button></div>
     <button class="btn" id="menuBtn" aria-label="Další možnosti" aria-expanded="false">⋯</button>
     <div class="acts" id="acts">
       <button class="btn pri" id="addBtn">+ Přidat</button>
@@ -323,11 +333,12 @@ main{position:relative}
 </header>
 
 <main>
-  <section id="atlas" class="atl" aria-label="Atlas druhů">
+  <section id="atlas" class="atl" aria-label="Flóra a fauna">
     <div class="atop">
-      <form id="aSearch" class="ar" role="search"><input id="aq" type="search" placeholder="Hledat druh, místo nebo #štítek" aria-label="Hledat v atlasu" enterkeyhint="search" autocomplete="off"><button type="button" class="btn" id="aFilt" aria-expanded="false" aria-controls="aMore">Filtry</button></form>
+      <form id="aSearch" class="ar" role="search"><input id="aq" type="search" placeholder="Hledat druh, místo nebo #štítek" aria-label="Hledat ve flóře a fauně" enterkeyhint="search" autocomplete="off"><button type="button" class="btn" id="aFilt" aria-expanded="false" aria-controls="aMore">Filtry</button></form>
+      <div class="seg stat" id="aStatus" role="group" aria-label="Můj stav"><button data-s="">Vše</button><button data-s="seen">✓ Viděla jsem</button><button data-s="want">★ Chci vidět</button></div>
       <div id="aMore" class="amore hide">
-        <div class="seg" id="aStatus" role="group" aria-label="Můj stav"><button data-s="">Vše</button><button data-s="seen">✓ Viděla jsem</button><button data-s="want">★ Chci vidět</button></div>
+        <div class="where"></div>
         <select id="aHab" aria-label="Prostředí"></select>
       </div>
       <div class="gchips" id="aGroups" role="group" aria-label="Skupina"></div>
@@ -335,13 +346,13 @@ main{position:relative}
     <div id="aInfo" class="ainfo" role="status"></div>
     <ul id="cards" class="cards"></ul>
   </section>
-  <section id="pamatky" class="atl" aria-label="Atlas památek">
+  <section id="pamatky" class="atl" aria-label="Památky">
     <div class="atop">
       <form id="mSearch" class="ar" role="search"><input id="mq" type="search" placeholder="Hledat památku, zemi, stavitele…" aria-label="Hledat v památkách" enterkeyhint="search" autocomplete="off"><button type="button" class="btn" id="mFilt" aria-expanded="false" aria-controls="mMore">Filtry</button></form>
+      <div class="seg stat" id="mStatus" role="group" aria-label="Můj stav"><button data-s="">Vše</button><button data-s="seen">✓ Navštívila jsem</button><button data-s="want">★ Chci navštívit</button></div>
       <div id="mMore" class="amore hide">
-        <div class="seg" id="mStatus" role="group" aria-label="Můj stav"><button data-s="">Vše</button><button data-s="seen">✓ Navštívila</button><button data-s="want">★ Chci</button></div>
+        <div class="where"></div>
         <select id="mEra" aria-label="Období"></select>
-        <select id="mCountry" aria-label="Země"></select>
         <select id="mSort" aria-label="Řazení"><option value="name">Řadit podle abecedy</option><option value="age">Od nejstarší</option><option value="country">Podle země</option></select>
         <label class="chk"><input type="checkbox" id="mUnesco"> Jen UNESCO</label>
       </div>
@@ -383,6 +394,7 @@ main{position:relative}
           <option value="vzduch">Ve vzduchu</option><option value="stromy">Na stromech</option><option value="zeme">Na zemi</option><option value="voda">U vody, na vodě</option><option value="podvodou">Pod vodou</option>
         </select>
       </div>
+      <div class="row"><select id="fStat" aria-label="Můj stav"><option value="">Viděla i neviděla</option><option value="seen">✓ Už jsem viděla</option><option value="want">★ Chci vidět</option></select><div class="where"></div></div>
       <div class="row"><input type="search" id="q" placeholder="Hledat v názvech, zápiscích nebo #štítek" aria-label="Hledat"></div>
       <div class="tagrow" id="tagCloud"></div>
       <label class="chk" id="ghostRow"><input type="checkbox" id="ghost"> Ukázat šedě i to, co tento měsíc není</label>
@@ -414,7 +426,7 @@ main{position:relative}
 </main>
 
 <nav id="nav" aria-label="Hlavní nabídka">
-  <button data-view-btn="atlas"><svg viewBox="0 0 24 24"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6.5 9h2M15.500 9h2"/></svg>Atlas</button>
+  <button data-view-btn="atlas"><svg viewBox="0 0 24 24"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6.5 9h2M15.500 9h2"/></svg>Flóra a fauna</button>
   <button data-view-btn="pamatky"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5zM4 20h16M6 9v8M10 9v8M14 9v8M18 9v8"/></svg>Památky</button>
   <button data-view-btn="map"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Mapa</button>
   <button id="navAdd" aria-label="Přidat"><span>+</span></button>
@@ -424,9 +436,9 @@ main{position:relative}
 
 <div class="ov hide" id="addOv" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <div class="dlg"><h2 id="addTitle">Co chceš přidat?</h2>
-    <button class="pickb" id="addSp"><b>Druh do atlasu</b><small>Zvíře nebo rostlina, místo není potřeba</small></button>
+    <button class="pickb" id="addSp"><b>Zvíře nebo rostlina</b><small>Do Flóry a fauny, místo není potřeba</small></button>
     <button class="pickb" id="addMo"><b>Památka</b><small>Stačí název, poloha a údaje se najdou samy</small></button>
-    <button class="pickb" id="addPt"><b>Bod na mapě</b><small>Místo, akce, historie, zážitek nebo výskyt druhu</small></button>
+    <button class="pickb" id="addPt"><b>Bod na mapě</b><small>Festival, historie, zážitek nebo výskyt druhu</small></button>
     <div class="da"><button class="btn" id="addClose">Zrušit</button></div></div>
 </div>
 
@@ -453,12 +465,16 @@ main{position:relative}
     <details id="oMoreBox"><summary>Další údaje</summary>
       <label for="oCountry">Země</label><input id="oCountry" placeholder="např. Egypt">
       <label for="oYear">Kdy vznikla</label><input id="oYear" placeholder="např. kolem 2560 př. n. l."><p class="hint" id="oAge"></p>
-      <label for="oBuilder">Kdo ji postavil</label><input id="oBuilder" placeholder="panovník, architekt, národ">
       <label for="oCulture">Kultura nebo civilizace</label><input id="oCulture" placeholder="např. starověký Egypt">
       <label for="oStyle">Sloh</label><input id="oStyle" placeholder="např. gotika">
       <label class="chk"><input type="checkbox" id="oUnesco" style="width:20px;min-height:20px"> Světové dědictví UNESCO</label>
       <label for="oNote">O památce</label><textarea id="oNote" style="min-height:130px"></textarea>
       <label for="oHist">Historie</label><textarea id="oHist" style="min-height:130px" placeholder="Jak a proč vznikla, co se s ní dělo"></textarea>
+      <label for="oPatron">Kdo ji nechal postavit</label><input id="oPatron" placeholder="vládce, panovník, město, řád">
+      <textarea id="oPatronInfo" aria-label="Informace o tom, kdo ji nechal postavit" placeholder="Něco o něm nebo o ní" style="margin-top:6px"></textarea>
+      <label for="oArchitect">Kdo ji skutečně postavil</label><input id="oArchitect" placeholder="architekt, stavitel, dělníci, řemeslníci">
+      <textarea id="oArchitectInfo" aria-label="Informace o stavitelích" placeholder="Něco o stavitelích" style="margin-top:6px"></textarea>
+      <label for="oWhy">Proč a jak vznikla</label><textarea id="oWhy" placeholder="Hrobka, sídlo, oslava vítězství…"></textarea>
       <label>Zajímavosti</label><div id="oNotes"></div>
       <button type="button" class="sm" id="oNoteAdd">+ Přidat zajímavost</button>
       <label for="oHours">Otevírací doba</label><input id="oHours" placeholder="např. Út–Ne 9–17">
@@ -535,9 +551,9 @@ main{position:relative}
     <label for="fType">Hlavní kategorie (barva bodu)</label>
     <select id="fType"></select>
     <label for="fName">Název</label>
-    <input id="fName" required placeholder="Název místa, druhu nebo akce">
+    <input id="fName" required placeholder="Název místa, druhu nebo festivalu">
 
-    <div data-for="akce festivaly zazitky">
+    <div data-for="festivaly zazitky">
       <label for="ff_place">Místo</label>
       <input id="ff_place" placeholder="např. Mnichov, Theresienwiese">
     </div>
@@ -566,11 +582,6 @@ main{position:relative}
       <input id="ff_price" placeholder="např. 250 Kč, děti zdarma">
     </div>
 
-    <div data-for="akce">
-      <label for="ff_days">Počet dní konání</label>
-      <input id="ff_days" type="number" min="1" max="365" inputmode="numeric" placeholder="např. 3">
-    </div>
-
     <div data-for="festivaly">
       <label for="fRecur">Jak často se koná</label>
       <select id="fRecur"></select>
@@ -588,7 +599,7 @@ main{position:relative}
       <input id="ff_subject" placeholder="např. příchod jara, sklizeň vína">
     </div>
 
-    <div data-for="priroda pamatky akce festivaly zazitky">
+    <div data-for="priroda pamatky festivaly zazitky">
       <label>Měsíce</label>
       <div class="mp" id="fMonths"></div>
       <p class="hint">Nic nevybráno = celoročně.</p>
@@ -681,6 +692,6 @@ main{position:relative}
 <script src="config.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

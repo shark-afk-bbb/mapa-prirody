@@ -14,7 +14,8 @@
   ],
   "lat": -1.49,
   "lng": 35.14,
-  "note": "Masai Mara (Keňa); přechody řeky Mara obvykle červenec až září."
+  "note": "Masai Mara (Keňa); přechody řeky Mara obvykle červenec až září.",
+  "country": "Keňa"
  },
  {
   "id": "s02",
@@ -30,7 +31,8 @@
   ],
   "lat": 66.05,
   "lng": -17.34,
-  "note": "Húsavík, Island – výpravy za velrybami."
+  "note": "Húsavík, Island – výpravy za velrybami.",
+  "country": "Island"
  },
  {
   "id": "s03",
@@ -47,7 +49,8 @@
   ],
   "lat": -18.65,
   "lng": -173.98,
-  "note": "Vava'u, Tonga – lze plavat s velrybami."
+  "note": "Vava'u, Tonga – lze plavat s velrybami.",
+  "country": "Tonga"
  },
  {
   "id": "s04",
@@ -65,7 +68,8 @@
   ],
   "lat": -22.7,
   "lng": 113.68,
-  "note": "Ningaloo Reef, Západní Austrálie."
+  "note": "Ningaloo Reef, Západní Austrálie.",
+  "country": "Austrálie"
  },
  {
   "id": "s05",
@@ -82,7 +86,8 @@
   ],
   "lat": 65.5,
   "lng": -24.53,
-  "note": "Útesy Látrabjarg, Island."
+  "note": "Útesy Látrabjarg, Island.",
+  "country": "Island"
  },
  {
   "id": "s06",
@@ -97,7 +102,8 @@
   ],
   "lat": 58.77,
   "lng": -94.17,
-  "note": "Churchill, Kanada – medvědi čekají na zamrznutí Hudsonova zálivu."
+  "note": "Churchill, Kanada – medvědi čekají na zamrznutí Hudsonova zálivu.",
+  "country": "Kanada"
  },
  {
   "id": "s07",
@@ -117,7 +123,8 @@
   ],
   "lat": -44.05,
   "lng": -65.22,
-  "note": "Punta Tombo, Argentina – velká hnízdní kolonie."
+  "note": "Punta Tombo, Argentina – velká hnízdní kolonie.",
+  "country": "Argentina"
  },
  {
   "id": "s08",
@@ -135,7 +142,8 @@
   ],
   "lat": 19.6,
   "lng": -100.27,
-  "note": "Zimoviště v Michoacánu, Mexiko – motýli pokrývají jedle."
+  "note": "Zimoviště v Michoacánu, Mexiko – motýli pokrývají jedle.",
+  "country": "Mexiko"
  },
  {
   "id": "s09",
@@ -152,7 +160,8 @@
   ],
   "lat": 10.54,
   "lng": -83.5,
-  "note": "Tortuguero, Kostarika."
+  "note": "Tortuguero, Kostarika.",
+  "country": "Kostarika"
  },
  {
   "id": "s10",
@@ -167,7 +176,8 @@
   ],
   "lat": 58.55,
   "lng": -155.78,
-  "note": "Brooks Falls, Katmai, Aljaška."
+  "note": "Brooks Falls, Katmai, Aljaška.",
+  "country": "Spojené státy americké"
  },
  {
   "id": "s11",
@@ -182,7 +192,8 @@
   ],
   "lat": 58.32,
   "lng": 13.55,
-  "note": "Hornborgasjön, Švédsko – desetitisíce jeřábů."
+  "note": "Hornborgasjön, Švédsko – desetitisíce jeřábů.",
+  "country": "Švédsko"
  },
  {
   "id": "s12",
@@ -194,7 +205,8 @@
   "months": [],
   "lat": 43.5,
   "lng": 4.5,
-  "note": "Camargue, Francie – celoročně."
+  "note": "Camargue, Francie – celoročně.",
+  "country": "Francie"
  },
  {
   "id": "s13",
@@ -214,7 +226,8 @@
   ],
   "lat": -1.05,
   "lng": 29.7,
-  "note": "Bwindi, Uganda – nejlépe v suchém období."
+  "note": "Bwindi, Uganda – nejlépe v suchém období.",
+  "country": "Uganda"
  },
  {
   "id": "s14",
@@ -228,7 +241,8 @@
   ],
   "lat": 35.65,
   "lng": -83.5,
-  "note": "Great Smoky Mountains, USA – pár nocí v červnu."
+  "note": "Great Smoky Mountains, USA – pár nocí v červnu.",
+  "country": "Spojené státy americké"
  },
  {
   "id": "s15",
@@ -244,7 +258,8 @@
   ],
   "lat": 70.03,
   "lng": 20.97,
-  "note": "Skjervøy, severní Norsko – kosatky za sledi."
+  "note": "Skjervøy, severní Norsko – kosatky za sledi.",
+  "country": "Norsko"
  },
  {
   "id": "s16",
@@ -263,7 +278,8 @@
   ],
   "lat": 5.18,
   "lng": 73.15,
-  "note": "Hanifaru Bay, Maledivy."
+  "note": "Hanifaru Bay, Maledivy.",
+  "country": "Maledivy"
  },
  {
   "id": "s17",
@@ -278,7 +294,8 @@
   ],
   "lat": 49.0,
   "lng": 13.5,
-  "note": "Šumava – troubení jelenů."
+  "note": "Šumava – troubení jelenů.",
+  "country": "Česko"
  },
  {
   "id": "s18",
@@ -293,7 +310,8 @@
   ],
   "lat": 35.01,
   "lng": 135.77,
-  "note": "Kjóto, Japonsko – hanami."
+  "note": "Kjóto, Japonsko – hanami.",
+  "country": "Japonsko"
  },
  {
   "id": "s19",
@@ -308,7 +326,8 @@
   ],
   "lat": 43.84,
   "lng": 5.98,
-  "note": "Plošina Valensole, Provence."
+  "note": "Plošina Valensole, Provence.",
+  "country": "Francie"
  },
  {
   "id": "s20",
@@ -322,7 +341,8 @@
   ],
   "lat": 52.27,
   "lng": 4.55,
-  "note": "Keukenhof, Nizozemsko."
+  "note": "Keukenhof, Nizozemsko.",
+  "country": "Nizozemsko"
  },
  {
   "id": "s21",
@@ -342,7 +362,8 @@
    "recur": "rocne",
    "duration": "5 dní",
    "subject": "karneval před postní dobou, samba"
-  }
+  },
+  "country": "Brazílie"
  },
  {
   "id": "s22",
@@ -363,7 +384,8 @@
    "duration": "16–18 dní",
    "subject": "pivo a bavorské tradice"
   },
-  "link": "https://www.oktoberfest.de"
+  "link": "https://www.oktoberfest.de",
+  "country": "Německo"
  },
  {
   "id": "s23",
@@ -382,7 +404,8 @@
    "recur": "rocne",
    "duration": "1–2 dny",
    "subject": "příchod jara, vítězství dobra nad zlem"
-  }
+  },
+  "country": "Indie"
  },
  {
   "id": "s24",
@@ -402,7 +425,8 @@
    "recur": "rocne",
    "duration": "3 dny",
    "subject": "vzpomínka na zesnulé předky"
-  }
+  },
+  "country": "Mexiko"
  },
  {
   "id": "s25",
@@ -420,7 +444,8 @@
   "f": {
    "recur": "rocne",
    "subject": "vypouštění lampionů, úplněk 12. lunárního měsíce"
-  }
+  },
+  "country": "Thajsko"
  },
  {
   "id": "s26",
@@ -439,7 +464,8 @@
    "recur": "rocne",
    "duration": "asi týden",
    "subject": "sochy ze sněhu a ledu"
-  }
+  },
+  "country": "Japonsko"
  },
  {
   "id": "s27",
@@ -458,7 +484,8 @@
    "recur": "rocne",
    "duration": "5 dní",
    "subject": "svátek sv. Josefa, pálení soch"
-  }
+  },
+  "country": "Španělsko"
  },
  {
   "id": "s28",
@@ -477,7 +504,8 @@
   "f": {
    "recur": "rocne",
    "subject": "ledové sochy a stavby"
-  }
+  },
+  "country": "Čína"
  },
  {
   "id": "s29",
@@ -496,22 +524,8 @@
    "recur": "rocne",
    "duration": "asi 2 týdny",
    "subject": "masky a kostýmy před postní dobou"
-  }
- },
- {
-  "id": "s30",
-  "type": "akce",
-  "name": "Vánoční trhy",
-  "latin": "",
-  "group": "",
-  "habitat": "",
-  "months": [
-   11,
-   12
-  ],
-  "lat": 48.21,
-  "lng": 16.37,
-  "note": "Vídeň."
+  },
+  "country": "Itálie"
  },
  {
   "id": "s31",
@@ -530,7 +544,8 @@
    "recur": "rocne",
    "duration": "asi 3 týdny",
    "subject": "divadlo, komedie, pouliční umění"
-  }
+  },
+  "country": "Spojené království"
  },
  {
   "id": "s32",
@@ -550,7 +565,8 @@
   ],
   "lat": 69.65,
   "lng": 18.96,
-  "note": "Tromsø, Norsko – potřebuje tmu a jasno."
+  "note": "Tromsø, Norsko – potřebuje tmu a jasno.",
+  "country": "Norsko"
  },
  {
   "id": "s33",
@@ -562,7 +578,8 @@
   "months": [],
   "lat": 44.88,
   "lng": 15.62,
-  "note": "Chorvatsko – celoročně, na podzim barvy."
+  "note": "Chorvatsko – celoročně, na podzim barvy.",
+  "country": "Chorvatsko"
  },
  {
   "id": "s34",
@@ -578,7 +595,8 @@
   ],
   "lat": 68.2,
   "lng": 13.9,
-  "note": "Norsko – půlnoční slunce, túry."
+  "note": "Norsko – půlnoční slunce, túry.",
+  "country": "Norsko"
  },
  {
   "id": "s35",
@@ -594,7 +612,8 @@
   ],
   "lat": -20.13,
   "lng": -67.49,
-  "note": "Bolívie – v období dešťů se solná pláň zrcadlí."
+  "note": "Bolívie – v období dešťů se solná pláň zrcadlí.",
+  "country": "Bolívie"
  },
  {
   "id": "s36",
@@ -606,7 +625,8 @@
   "months": [],
   "lat": 38.64,
   "lng": 34.83,
-  "note": "Turecko – lety za úsvitu, závisí na počasí."
+  "note": "Turecko – lety za úsvitu, závisí na počasí.",
+  "country": "Turecko"
  },
  {
   "id": "s39",
@@ -632,7 +652,8 @@
    "zebra",
    "safari"
   ],
-  "note": "Namibie. V období sucha se zvířata stahují k napajedlům, kde se dají dobře pozorovat."
+  "note": "Namibie. V období sucha se zvířata stahují k napajedlům, kde se dají dobře pozorovat.",
+  "country": "Namibie"
  },
  {
   "id": "s40",
@@ -653,7 +674,8 @@
    "event": "Bitva tří císařů, 2. 12. 1805",
    "territory": "Morava (Slavkov u Brna)"
   },
-  "note": "Mohyla míru na Prackém kopci připomíná padlé. Každý rok v prosinci se koná rekonstrukce bitvy."
+  "note": "Mohyla míru na Prackém kopci připomíná padlé. Každý rok v prosinci se koná rekonstrukce bitvy.",
+  "country": "Česko"
  },
  {
   "id": "s41",
@@ -668,7 +690,7 @@
    "cat": "pyr",
    "country": "Egypt",
    "year": "kolem 2560 př. n. l.",
-   "builder": "faraon Chufu (Cheops)",
+   "patron": "faraon Chufu (Cheops)",
    "culture": "starověký Egypt",
    "unesco": true
   }
@@ -686,7 +708,7 @@
    "cat": "chram",
    "country": "Kambodža",
    "year": "12. století",
-   "builder": "král Súrjavarman II.",
+   "patron": "král Súrjavarman II.",
    "culture": "Khmerská říše",
    "unesco": true
   }
