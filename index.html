@@ -254,6 +254,7 @@ main{position:relative}
 .sb .bar span{font-size:11px;text-align:center;padding:5px 0;border-radius:4px;background:var(--line);color:var(--mut)}
 .sb .bar span.y{background:#0f7a48;color:#fff}
 .sb .bar.heal span.y{background:#6a3fa0}.warn{margin:0 0 6px;font-weight:650;color:light-dark(#b3202c,#ff8b8b)}
+.sb .bar.day{grid-template-columns:repeat(6,minmax(0,1fr))}.sb .bar.day span.y{background:#1d5fa8}
 .sb .bar.act span.y{background:#a34a00}
 .sb .tx{white-space:pre-wrap;margin:0 0 6px}
 .sb a,.hdr a{color:var(--acc)}.sb .ln{margin:12px 0 0}
@@ -562,6 +563,7 @@ main{position:relative}
       <label id="eActL">Hnízdění</label>
       <div class="mp" id="eAct" role="group" aria-labelledby="eActL"></div>
       <textarea id="eActNote" aria-label="Poznámka k tomuto období" placeholder="Např. hnízdí jednou ročně, nejaktivnější je za soumraku" style="margin-top:6px"></textarea>
+      <div id="eDayBox"><label id="eDayL">Denní aktivita (i více možností)</label><div class="hp" id="eDay" role="group" aria-labelledby="eDayL"></div></div>
       <label for="eNote">Popis (jak vypadá, hlavní znaky)</label>
       <textarea id="eNote" style="min-height:130px"></textarea>
       <div id="eFoodBox"><label for="eFood">Potrava</label><textarea id="eFood" placeholder="Čím se živí"></textarea></div>
@@ -738,6 +740,6 @@ main{position:relative}
 <script src="config.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

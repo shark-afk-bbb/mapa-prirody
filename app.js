@@ -88,6 +88,8 @@ const DHOW_R = {touch:'jedovaté po doteku', eat:'jedovaté po požití'};
 const dhow = g => g === 'rostliny' ? DHOW_R : DHOW;
 const INFO = 3;                               // verze doplňování údajů: 1 = základ, 2 = i potrava a nebezpečnost, 3 = i léčivé účinky (jen rostliny a houby)
 const needInfo = s => s.info < (s.group === 'rostliny' ? 3 : 2);
+// denní aktivita živočichů, v pořadí během dne
+const DAYT = {svitani:'svítání', rano:'ráno', poledne:'poledne', odpoledne:'odpoledne', soumrak:'soumrak', noc:'noc'};
 // části rostlin a hub, které se sbírají; vybírá je vždy uživatelka
 const PARTS = {koren:'kořen', oddenek:'oddenek nebo hlíza', nat:'nať', list:'list', kvet:'květ', plod:'plod', semeno:'semeno', kura:'kůra', pupen:'pupeny', houba:'plodnice houby'};
 // druhy památek: název, značka, barva
@@ -113,6 +115,7 @@ function cleanSpecies(x) {
     iucn:IUCN[x.iucn] ? x.iucn : '', iucnCz:IUCN[x.iucnCz] ? x.iucnCz : '', winter:String(x.winter || '').slice(0,3000), food:String(x.food || '').slice(0,3000), actNote:String(x.actNote || '').slice(0,3000),
     act:Array.isArray(x.act) ? [...new Set(x.act.map(Number).filter(m => m>=1 && m<=12))].sort((a,b) => a-b) : [],
     danger:DANGER[x.danger] ? x.danger : '', dangerHow:Array.isArray(x.dangerHow) ? Object.keys(DHOW).filter(k => x.dangerHow.includes(k)) : [], dangerNote:String(x.dangerNote || '').slice(0,3000),
+    day:Array.isArray(x.day) ? Object.keys(DAYT).filter(k => x.day.includes(k)) : [],
     heal:String(x.heal || '').slice(0,4000), healNote:String(x.healNote || '').slice(0,3000), healPart:Array.isArray(x.healPart) ? Object.keys(PARTS).filter(k => x.healPart.includes(k)) : [],
     healM:Array.isArray(x.healM) ? [...new Set(x.healM.map(Number).filter(m => m>=1 && m<=12))].sort((a,b) => a-b) : [], info:+x.info || 0,
     notes:cleanNotes(x.notes), updated:+x.updated || 0, deleted:!!x.deleted};
@@ -1046,7 +1049,7 @@ function spMatches(sp, pts, skip) {
   if (st.aq) {
     const q = st.aq.toLowerCase();
     if (q.startsWith('#')) { const t = normTag(q); if (t && !sp.tags.some(x => x.startsWith(t))) return false; }
-    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, sp.food, sp.heal, sp.healNote, ...sp.healPart.map(k => PARTS[k]), sp.actNote, sp.dangerNote, DANGER[sp.danger]?.[0], ...sp.dangerHow.map(k => dhow(sp.group)[k] || ''), ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
+    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, sp.food, sp.heal, sp.healNote, ...sp.healPart.map(k => PARTS[k]), ...(sp.group === 'rostliny' ? [] : sp.day.map(k => DAYT[k])), sp.actNote, sp.dangerNote, DANGER[sp.danger]?.[0], ...sp.dangerHow.map(k => dhow(sp.group)[k] || ''), ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
   }
   return true;
 }
@@ -1138,6 +1141,7 @@ function renderSpecies() {
     <h3>${actName(sp.group)}</h3>
     ${sp.act.length ? `<div class="bar act">${MS.map((x,i) => `<span class="${sp.act.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>` : ''}
     ${sp.actNote ? `<p class="tx" style="margin-top:6px">${esc(sp.actNote)}</p>` : sp.act.length ? '' : '<p class="hint">Zatím nevyplněno.</p>'}
+    ${sp.group === 'rostliny' ? '' : `<h3>Denní aktivita</h3>${sp.day.length ? `<div class="bar day">${Object.entries(DAYT).map(([k,x]) => `<span class="${sp.day.includes(k) ? 'y' : ''}">${x}</span>`).join('')}</div>` : '<p class="hint">Zatím nevyplněno.</p>'}`}
     <h3>Popis</h3>
     ${sp.note ? `<p class="tx">${esc(sp.note)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}
     ${isHttps(sp.link) ? `<p class="ln"><a href="${esc(sp.link)}" target="_blank" rel="noopener">${/wikipedia\.org/.test(sp.link) ? 'Celý článek na Wikipedii' : 'Více na webu'}</a></p>` : ''}
@@ -1200,7 +1204,7 @@ function openSpForm(sp, preset) {
   $('eActNote').value = sp?.actNote || ''; setAct(sp?.act || []);
   $('eFood').value = sp?.food || ''; $('eDanger').value = sp?.danger || ''; $('eDangerNote').value = sp?.dangerNote || '';
   drawDhow(sp?.dangerHow || []);
-  $('eHeal').value = sp?.heal || ''; $('eHealNote').value = sp?.healNote || ''; press('ePart', sp?.healPart || []); press('eHealM', (sp?.healM || []).map(String));
+  $('eHeal').value = sp?.heal || ''; $('eHealNote').value = sp?.healNote || ''; press('ePart', sp?.healPart || []); press('eDay', sp?.day || []); press('eHealM', (sp?.healM || []).map(String));
   $('eNotes').innerHTML = ''; (sp?.notes || []).forEach(n => addNoteRow(n));
   eInfo = sp?.info || 0; showWinter();
   $('eLink').value = sp?.link || '';
@@ -1215,13 +1219,14 @@ $('eAct').innerHTML = $('fMonths').innerHTML;
 $('eAct').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 $('ePart').innerHTML = Object.entries(PARTS).map(([k,x]) => `<button type="button" data-v="${k}" aria-pressed="false">${x}</button>`).join('');
 $('eHealM').innerHTML = MS.map((m,i) => `<button type="button" data-v="${i+1}" aria-pressed="false">${m}</button>`).join('');
-for (const id of ['ePart','eHealM']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+$('eDay').innerHTML = Object.entries(DAYT).map(([k,x]) => `<button type="button" data-v="${k}" aria-pressed="false">${x}</button>`).join('');
+for (const id of ['ePart','eHealM','eDay']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 const press = (id, a) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', a.includes(b.dataset.v)));
 const pressed = id => [...$(id).querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.v);
 const setAct = a => $('eAct').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', a.includes(+b.dataset.m)));
 const getAct = () => [...$('eAct').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.m);
 const showWinter = () => { $('eWinterBox').classList.toggle('hide', $('eG').value !== 'ptaci' && !$('eWinter').value); $('eActL').textContent = actName($('eG').value);
-  $('eFoodBox').classList.toggle('hide', $('eG').value === 'rostliny'); $('eHealBox').classList.toggle('hide', $('eG').value !== 'rostliny'); drawDhow(getDhow()); };
+  $('eFoodBox').classList.toggle('hide', $('eG').value === 'rostliny'); $('eHealBox').classList.toggle('hide', $('eG').value !== 'rostliny'); $('eDayBox').classList.toggle('hide', $('eG').value === 'rostliny'); drawDhow(getDhow()); };
 const getDhow = () => [...$('eDhow').querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.d);
 function drawDhow(on) { $('eDhow').innerHTML = Object.entries(dhow($('eG').value)).map(([k,x]) => `<button type="button" data-d="${k}" aria-pressed="${on.includes(k)}">${x}</button>`).join(''); }
 $('eG').addEventListener('change', () => { showWinter(); ePhoto.relabel(); });
@@ -1506,7 +1511,7 @@ $('spForm').addEventListener('submit', async e => {
     note:$('eNote').value.trim(), tags:parseTags($('eTags').value), link:$('eLink').value.trim(), ...ePhoto.value(), own,
     order:$('eOrder').value.trim(), family:$('eFamily').value.trim(), genus:$('eGenus').value.trim(), iucn:$('eIucn').value, iucnCz:$('eIucnCz').value,
     winter:$('eWinter').value.trim(), food:$('eFood').value.trim(), act:getAct(), actNote:$('eActNote').value.trim(), danger:$('eDanger').value, dangerNote:$('eDangerNote').value.trim(),
-    dangerHow:getDhow(), heal:$('eHeal').value.trim(), healNote:$('eHealNote').value.trim(), healPart:pressed('ePart'), healM:pressed('eHealM').map(Number), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
+    dangerHow:getDhow(), heal:$('eHeal').value.trim(), healNote:$('eHealNote').value.trim(), healPart:pressed('ePart'), day:pressed('eDay'), healM:pressed('eHealM').map(Number), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
   hide('spFormOv');
   if (eFrom && store[eFrom]) { const p = store[eFrom]; p.sp = id; p.updated = Date.now(); dirty.add(p.id); }
   const more = galAfter; galAfter = false; saveItem(sp); openSpecies(id); if (more) openGalAdd(id);
