@@ -190,16 +190,16 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
 .hp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 /* atlas */
 main{position:relative}
-#atlas{display:none;position:absolute;inset:0;z-index:1200;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
-[data-view=atlas] #atlas{display:block}
+.atl{display:none;position:absolute;inset:0;z-index:1200;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+[data-view=atlas] #atlas,[data-view=pamatky] #pamatky{display:block}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .atop{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 14px 6px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
 .ar{display:flex;gap:8px;max-width:640px}
 .ar input{flex:1}
-.ar input,#aHab{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 12px;font-size:16px}
-#aMore{display:flex;flex-wrap:wrap;gap:8px}
-#aHab{flex:1 1 180px;max-width:300px}
-#aStatus button{flex:1 0 auto}
+.ar input,.amore select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 12px;font-size:16px}
+.amore{display:flex;flex-wrap:wrap;gap:8px}
+.amore select{flex:1 1 180px;max-width:300px}
+.amore .seg button,#vsw button{flex:1 0 auto}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:transparent;min-height:42px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap;flex:1}
 .seg button+button{border-left:1px solid var(--line)}
@@ -208,9 +208,9 @@ main{position:relative}
 .gchips::-webkit-scrollbar{display:none}
 .gchips button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;min-height:40px;padding:4px 13px;font-size:14px;font-weight:600}
 .gchips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-#aInfo{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding:4px 16px;min-height:40px;font-size:14px;color:var(--mut)}
-#cards{list-style:none;margin:0;padding:2px 14px 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
-#cards .empty{grid-column:1/-1}
+.ainfo{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding:4px 16px;min-height:40px;font-size:14px;color:var(--mut)}
+.cards{list-style:none;margin:0;padding:2px 14px 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.cards .empty{grid-column:1/-1}
 .card{position:relative;width:100%;height:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;overflow:hidden;padding:0;display:flex;flex-direction:column}
 .ph{display:grid;place-items:center;position:relative;aspect-ratio:4/3;width:100%;flex:none;overflow:hidden;background:color-mix(in srgb,var(--g) 22%,var(--panel))}
 .ph .ico{font-size:46px;line-height:1}
@@ -219,15 +219,15 @@ main{position:relative}
 .badge.want{background:#b85c00}
 .cb{padding:9px 11px 11px;display:flex;flex-direction:column;gap:2px;flex:1}
 .cb .nm{font-weight:650;line-height:1.25}
-.cb .lt,#spBox .lt{font-style:italic;color:var(--mut);font-size:13px;margin:0}
+.cb .lt,.cardbox .lt{font-style:italic;color:var(--mut);font-size:13px;margin:0}
 .cb .mt{font-size:12px;color:var(--mut)}
 .mbar{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:auto;padding:7px 0 3px}
 .mbar i{height:5px;border-radius:2px;background:var(--line)}
 .mbar i.y{background:#17955a}
 .mbar i.now{outline:1.5px solid var(--ink)}
-#spBox{padding:0;position:relative}
-#spBox:focus{outline:0}
-#spOv .dlg{width:min(680px,100%)}
+.cardbox{padding:0;position:relative}
+.cardbox:focus{outline:0}
+.cardov .dlg{width:min(680px,100%)}
 .hdr{display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-areas:"a p" "b p";gap:4px 20px;padding:20px 68px 0 20px;align-content:start;grid-template-rows:auto 1fr}
 .ha{grid-area:a}.hb{grid-area:b}.hp2{grid-area:p}
 .hdr h2{margin:0 0 2px;font-size:24px}.hdr h3{font-size:16px;margin:12px 0 4px}
@@ -241,8 +241,8 @@ main{position:relative}
 .red{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:wrap}
 .red b{color:#fff;border-radius:6px;padding:3px 8px;font-size:13px;min-width:36px;text-align:center}.red small{color:var(--mut)}
 .phed{display:flex;gap:14px;align-items:center;margin:12px 0 4px}.phed>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-#ePrev{width:96px;height:96px;flex:none;border-radius:12px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
-#ePrev img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.prev{width:96px;height:96px;flex:none;border-radius:12px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
+.prev img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .nrow{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;display:grid;gap:6px}
 @media(max-width:560px){.hdr{grid-template-columns:minmax(0,1fr) 38%;grid-template-areas:"a p" "b b";padding:16px 20px 0;gap:4px 14px}.hp2{margin-top:48px}.ph.side{min-height:110px}.ph.side img{max-height:230px}}
 .sb{padding:4px 20px 20px}
@@ -262,15 +262,19 @@ main{position:relative}
 .sug{list-style:none;margin:4px 0 0;padding:0}
 .sug button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:8px 4px;min-height:44px}
 .sug i{color:var(--mut)}
-#spForm summary{font-weight:600;padding:14px 0 6px;min-height:44px;cursor:pointer}
+.formov summary{font-weight:600;padding:14px 0 6px;min-height:44px;cursor:pointer}
 .da.stick{position:sticky;bottom:-20px;background:var(--panel);padding:12px 0 20px;margin-bottom:-20px}
 .pickb{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:8px;min-height:60px}
 
+.un{display:inline-block;align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.02em;color:#fff;background:#1d5fa8;border-radius:5px;padding:2px 7px;margin-top:4px}
+#mCards .cb .mt{font-size:13px}
+.pagebox small{display:block;color:var(--mut);font-size:13px}
+[data-view=pamatky] #months{display:none}
 /* spodní lišta a nabídka v mobilu */
 #nav,#menuBtn{display:none}
 @media(max-width:900px){
-  #nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;flex:none;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + var(--sb));z-index:1300;position:relative}
-  #nav button{border:0;background:transparent;min-height:52px;font-size:12px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+  #nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;flex:none;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + var(--sb));z-index:1300;position:relative}
+  #nav button{border:0;background:transparent;min-height:52px;font-size:11px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
   #nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #nav button[aria-pressed=true]{color:light-dark(#0b6e8a,#5cc4e0)}
   #navAdd span{width:50px;height:50px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:400;line-height:1;transition:transform .15s}
@@ -291,11 +295,11 @@ main{position:relative}
   [data-view=notes] aside{top:0;height:auto;transform:none;border-radius:0;box-shadow:none;border-top:0;transition:none}
   [data-view=notes] .grip,[data-view=notes] .status{display:none}
   #pickHint{white-space:normal;width:max-content;max-width:calc(100% - 24px);text-align:center;border-radius:14px}
-  #spOv,#spFormOv{padding:0;padding-top:var(--st);align-items:flex-end}
-  #spOv .dlg,#spFormOv .dlg{width:100%;max-height:calc(100dvh - var(--st) - 12px);border-radius:16px 16px 0 0}
-  #spOv .sb,#spFormOv .da.stick{padding-bottom:calc(20px + var(--sb))}
+  .cardov,.formov{padding:0;padding-top:var(--st);align-items:flex-end}
+  .cardov .dlg,.formov .dlg{width:100%;max-height:calc(100dvh - var(--st) - 12px);border-radius:16px 16px 0 0}
+  .cardov .sb,.formov .da.stick{padding-bottom:calc(20px + var(--sb))}
 }
-@media(max-width:560px){#aStatus{width:100%}#aStatus button{padding:6px 8px}#aHab{max-width:none}#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 12px 24px}.ph .ico{font-size:40px}.cb{padding:8px 9px 9px}.cb .nm{font-size:15px}}
+@media(max-width:560px){.amore .seg{width:100%}.amore .seg button{padding:6px 8px}.amore select{max-width:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 12px 24px}.ph .ico{font-size:40px}.cb{padding:8px 9px 9px}.cb .nm{font-size:15px}}
 </style>
 </head>
 <body>
@@ -306,7 +310,7 @@ main{position:relative}
       <h1 id="headline">Mapa přírody</h1>
       <p id="sub">Příroda, historie, památky, akce, festivaly a zážitky podle měsíce</p>
     </div>
-    <div class="seg" id="vsw" role="group" aria-label="Zobrazení"><button data-view-btn="atlas">Atlas</button><button data-view-btn="map">Mapa</button></div>
+    <div class="seg" id="vsw" role="group" aria-label="Zobrazení"><button data-view-btn="atlas">Atlas</button><button data-view-btn="pamatky">Památky</button><button data-view-btn="map">Mapa</button></div>
     <button class="btn" id="menuBtn" aria-label="Další možnosti" aria-expanded="false">⋯</button>
     <div class="acts" id="acts">
       <button class="btn pri" id="addBtn">+ Přidat</button>
@@ -319,17 +323,32 @@ main{position:relative}
 </header>
 
 <main>
-  <section id="atlas" aria-label="Atlas druhů">
+  <section id="atlas" class="atl" aria-label="Atlas druhů">
     <div class="atop">
       <form id="aSearch" class="ar" role="search"><input id="aq" type="search" placeholder="Hledat druh, místo nebo #štítek" aria-label="Hledat v atlasu" enterkeyhint="search" autocomplete="off"><button type="button" class="btn" id="aFilt" aria-expanded="false" aria-controls="aMore">Filtry</button></form>
-      <div id="aMore" class="hide">
+      <div id="aMore" class="amore hide">
         <div class="seg" id="aStatus" role="group" aria-label="Můj stav"><button data-s="">Vše</button><button data-s="seen">✓ Viděla jsem</button><button data-s="want">★ Chci vidět</button></div>
         <select id="aHab" aria-label="Prostředí"></select>
       </div>
       <div class="gchips" id="aGroups" role="group" aria-label="Skupina"></div>
     </div>
-    <div id="aInfo" role="status"></div>
-    <ul id="cards"></ul>
+    <div id="aInfo" class="ainfo" role="status"></div>
+    <ul id="cards" class="cards"></ul>
+  </section>
+  <section id="pamatky" class="atl" aria-label="Atlas památek">
+    <div class="atop">
+      <form id="mSearch" class="ar" role="search"><input id="mq" type="search" placeholder="Hledat památku, zemi, stavitele…" aria-label="Hledat v památkách" enterkeyhint="search" autocomplete="off"><button type="button" class="btn" id="mFilt" aria-expanded="false" aria-controls="mMore">Filtry</button></form>
+      <div id="mMore" class="amore hide">
+        <div class="seg" id="mStatus" role="group" aria-label="Můj stav"><button data-s="">Vše</button><button data-s="seen">✓ Navštívila</button><button data-s="want">★ Chci</button></div>
+        <select id="mEra" aria-label="Období"></select>
+        <select id="mCountry" aria-label="Země"></select>
+        <select id="mSort" aria-label="Řazení"><option value="name">Řadit podle abecedy</option><option value="age">Od nejstarší</option><option value="country">Podle země</option></select>
+        <label class="chk"><input type="checkbox" id="mUnesco"> Jen UNESCO</label>
+      </div>
+      <div class="gchips" id="mCats" role="group" aria-label="Druh památky"></div>
+    </div>
+    <div id="mInfo" class="ainfo" role="status"></div>
+    <ul id="mCards" class="cards"></ul>
   </section>
   <div class="mapwrap">
     <div id="map" aria-label="Mapa světa"></div>
@@ -396,6 +415,7 @@ main{position:relative}
 
 <nav id="nav" aria-label="Hlavní nabídka">
   <button data-view-btn="atlas"><svg viewBox="0 0 24 24"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6.5 9h2M15.500 9h2"/></svg>Atlas</button>
+  <button data-view-btn="pamatky"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5zM4 20h16M6 9v8M10 9v8M14 9v8M18 9v8"/></svg>Památky</button>
   <button data-view-btn="map"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Mapa</button>
   <button id="navAdd" aria-label="Přidat"><span>+</span></button>
   <button data-view-btn="notes"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Zápisník</button>
@@ -405,13 +425,59 @@ main{position:relative}
 <div class="ov hide" id="addOv" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <div class="dlg"><h2 id="addTitle">Co chceš přidat?</h2>
     <button class="pickb" id="addSp"><b>Druh do atlasu</b><small>Zvíře nebo rostlina, místo není potřeba</small></button>
-    <button class="pickb" id="addPt"><b>Bod na mapě</b><small>Místo, akce, památka, zážitek nebo výskyt druhu</small></button>
+    <button class="pickb" id="addMo"><b>Památka</b><small>Stačí název, poloha a údaje se najdou samy</small></button>
+    <button class="pickb" id="addPt"><b>Bod na mapě</b><small>Místo, akce, historie, zážitek nebo výskyt druhu</small></button>
     <div class="da"><button class="btn" id="addClose">Zrušit</button></div></div>
 </div>
 
-<div class="ov hide" id="spOv" role="dialog" aria-modal="true" aria-labelledby="spTitle"><div class="dlg" id="spBox" tabindex="-1"></div></div>
+<div class="ov cardov hide" id="spOv" role="dialog" aria-modal="true" aria-labelledby="spTitle"><div class="dlg cardbox" id="spBox" tabindex="-1"></div></div>
 
-<div class="ov hide" id="spFormOv" role="dialog" aria-modal="true" aria-labelledby="spFormTitle">
+<div class="ov cardov hide" id="moOv" role="dialog" aria-modal="true" aria-labelledby="moTitle"><div class="dlg cardbox" id="moBox" tabindex="-1"></div></div>
+
+<div class="ov formov hide" id="moFormOv" role="dialog" aria-modal="true" aria-labelledby="moFormTitle">
+  <form class="dlg" id="moForm" autocomplete="off">
+    <h2 id="moFormTitle">Nová památka</h2>
+    <label for="oName">Název</label>
+    <input id="oName" required placeholder="např. Cheopsova pyramida">
+    <p class="hint">Stačí název a uložit, poloha a údaje se zkusí najít na Wikipedii.</p>
+    <button type="button" class="linkbtn" id="oFill">Doplnit údaje a fotku z internetu</button>
+    <p class="hint" id="oMsg" role="status"></p>
+    <div class="phed"><div id="oPrev" class="prev"></div><div><b id="oPrevT"></b>
+      <button type="button" class="sm" id="oOwnBtn">Nahrát vlastní fotku</button>
+      <button type="button" class="linkbtn" id="oOwnDel">Vrátit fotku z internetu</button>
+      <button type="button" class="linkbtn" id="oWebDel">Odebrat fotku</button>
+      <input type="file" id="oFile" accept="image/*" hidden></div></div>
+    <p class="hint" id="oLocT"></p><input type="hidden" id="oLat"><input type="hidden" id="oLng">
+    <button type="button" class="sm" id="oPick">Vybrat polohu v mapě</button>
+    <label for="oCat">Druh památky</label><select id="oCat"></select>
+    <details id="oMoreBox"><summary>Další údaje</summary>
+      <label for="oCountry">Země</label><input id="oCountry" placeholder="např. Egypt">
+      <label for="oYear">Kdy vznikla</label><input id="oYear" placeholder="např. kolem 2560 př. n. l."><p class="hint" id="oAge"></p>
+      <label for="oBuilder">Kdo ji postavil</label><input id="oBuilder" placeholder="panovník, architekt, národ">
+      <label for="oCulture">Kultura nebo civilizace</label><input id="oCulture" placeholder="např. starověký Egypt">
+      <label for="oStyle">Sloh</label><input id="oStyle" placeholder="např. gotika">
+      <label class="chk"><input type="checkbox" id="oUnesco" style="width:20px;min-height:20px"> Světové dědictví UNESCO</label>
+      <label for="oNote">O památce</label><textarea id="oNote" style="min-height:130px"></textarea>
+      <label for="oHist">Historie</label><textarea id="oHist" style="min-height:130px" placeholder="Jak a proč vznikla, co se s ní dělo"></textarea>
+      <label>Zajímavosti</label><div id="oNotes"></div>
+      <button type="button" class="sm" id="oNoteAdd">+ Přidat zajímavost</button>
+      <label for="oHours">Otevírací doba</label><input id="oHours" placeholder="např. Út–Ne 9–17">
+      <label for="oPrice">Cena</label><input id="oPrice" placeholder="např. 250 Kč">
+      <label>Kdy je dobré jet</label><div class="mp" id="oMonths"></div>
+      <label for="oTags">Štítky</label><input id="oTags" placeholder="#divysveta" autocapitalize="off">
+      <label for="oLink">Web (https://…)</label><input id="oLink" type="url" placeholder="https://">
+      <label for="oPhoto">Adresa fotky z internetu</label><input id="oPhoto" type="url" placeholder="https://">
+    </details>
+    <div class="da stick"><button type="button" class="btn" id="oCancel">Zrušit</button><button type="submit" class="btn pri">Uložit</button></div>
+  </form>
+</div>
+
+<div class="ov hide" id="wpOv" role="dialog" aria-modal="true" aria-labelledby="wpTitle">
+  <div class="dlg"><h2 id="wpTitle">Vybrat zajímavosti z Wikipedie</h2><p class="hint" id="wpMsg" role="status"></p><ul class="pl" id="wpList"></ul>
+    <div class="da"><button type="button" class="btn pri" id="wpClose">Hotovo</button></div></div>
+</div>
+
+<div class="ov formov hide" id="spFormOv" role="dialog" aria-modal="true" aria-labelledby="spFormTitle">
   <form class="dlg" id="spForm" autocomplete="off">
     <h2 id="spFormTitle">Nový druh</h2>
     <label for="eName">Název</label>
@@ -422,7 +488,7 @@ main{position:relative}
     <input id="eLatin" placeholder="např. Alcedo atthis" autocapitalize="off">
     <button type="button" class="linkbtn" id="eFill">Doplnit údaje a fotku z internetu</button>
     <p class="hint" id="eMsg" role="status"></p>
-    <div class="phed"><div id="ePrev"></div><div><b id="ePrevT"></b>
+    <div class="phed"><div id="ePrev" class="prev"></div><div><b id="ePrevT"></b>
       <button type="button" class="sm" id="eOwnBtn">Nahrát vlastní fotku</button>
       <button type="button" class="linkbtn" id="eOwnDel">Vrátit fotku z internetu</button>
       <button type="button" class="linkbtn" id="eWebDel">Odebrat fotku</button>
@@ -615,6 +681,6 @@ main{position:relative}
 <script src="config.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
