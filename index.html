@@ -554,7 +554,7 @@ main{position:relative}
       <textarea id="eActNote" aria-label="Poznámka k tomuto období" placeholder="Např. hnízdí jednou ročně, nejaktivnější je za soumraku" style="margin-top:6px"></textarea>
       <label for="eNote">Popis (jak vypadá, hlavní znaky)</label>
       <textarea id="eNote" style="min-height:130px"></textarea>
-      <label for="eFood">Potrava</label><textarea id="eFood" placeholder="Čím se živí"></textarea>
+      <div id="eFoodBox"><label for="eFood">Potrava</label><textarea id="eFood" placeholder="Čím se živí"></textarea></div>
       <label for="eDanger">Nebezpečnost pro člověka</label><select id="eDanger"></select>
       <label id="eDhl">Čím může ublížit</label><div class="hp" id="eDhow" role="group" aria-labelledby="eDhl"></div>
       <label for="eDangerNote">Poznámka k nebezpečnosti</label><textarea id="eDangerNote" placeholder="Např. napadá jen při obraně mláďat, držet odstup"></textarea>
@@ -722,6 +722,6 @@ main{position:relative}
 <script src="config.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

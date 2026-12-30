@@ -82,6 +82,9 @@ const DANGER = {none:['Neškodné','✓','#1f7a45'], care:['Opatrnost na místě
 const DHOW = {bite:'jed při kousnutí nebo bodnutí', eat:'jedovaté při snědení', touch:'jedovaté nebo dráždivé na dotek', force:'síla, zuby nebo drápy', ill:'může přenášet nemoci'};
 // název období pod „Kdy“ podle skupiny
 const actName = g => g === 'ptaci' ? 'Hnízdění' : g === 'rostliny' ? 'Kvetení a plody' : 'Doba vyšší aktivity';
+// rostliny a houby mají jen dvě možnosti s vlastním zněním
+const DHOW_R = {touch:'jedovaté po doteku', eat:'jedovaté po požití'};
+const dhow = g => g === 'rostliny' ? DHOW_R : DHOW;
 const INFO = 2;                               // verze doplňování údajů: 1 = základ, 2 = i potrava a nebezpečnost
 // druhy památek: název, značka, barva
 const MCAT = {pyr:['Pyramidy a hrobky','🔺','#a8781c'], chram:['Chrámy a kostely','🛕','#7b4fd6'], hrad:['Hrady, zámky a paláce','🏰','#4f46e5'], arch:['Archeologická místa','🏺','#9a5b2b'],
@@ -1037,7 +1040,7 @@ function spMatches(sp, pts, skip) {
   if (st.aq) {
     const q = st.aq.toLowerCase();
     if (q.startsWith('#')) { const t = normTag(q); if (t && !sp.tags.some(x => x.startsWith(t))) return false; }
-    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, sp.food, sp.actNote, sp.dangerNote, DANGER[sp.danger]?.[0], ...sp.dangerHow.map(k => DHOW[k]), ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
+    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, sp.food, sp.actNote, sp.dangerNote, DANGER[sp.danger]?.[0], ...sp.dangerHow.map(k => dhow(sp.group)[k] || ''), ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
   }
   return true;
 }
@@ -1132,9 +1135,9 @@ function renderSpecies() {
     <h3>Popis</h3>
     ${sp.note ? `<p class="tx">${esc(sp.note)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}
     ${isHttps(sp.link) ? `<p class="ln"><a href="${esc(sp.link)}" target="_blank" rel="noopener">${/wikipedia\.org/.test(sp.link) ? 'Celý článek na Wikipedii' : 'Více na webu'}</a></p>` : ''}
-    ${sp.group !== 'rostliny' || sp.food ? `<h3>Potrava</h3>${sp.food ? `<p class="tx">${esc(sp.food)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}` : ''}
+    ${sp.group !== 'rostliny' ? `<h3>Potrava</h3>${sp.food ? `<p class="tx">${esc(sp.food)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}` : ''}
     <h3>Nebezpečnost pro člověka</h3>
-    ${sp.danger ? `<p class="red"><b style="background:${DANGER[sp.danger][2]}">${DANGER[sp.danger][1]} ${DANGER[sp.danger][0]}</b>${sp.dangerHow.length ? ` <span>${sp.dangerHow.map(k => DHOW[k]).join(', ')}</span>` : ''}</p>` : `<p class="hint">Stupeň zatím nezadaný.</p>`}
+    ${sp.danger ? `<p class="red"><b style="background:${DANGER[sp.danger][2]}">${DANGER[sp.danger][1]} ${DANGER[sp.danger][0]}</b>${sp.dangerHow.some(k => dhow(sp.group)[k]) ? ` <span>${sp.dangerHow.map(k => dhow(sp.group)[k]).filter(Boolean).join(', ')}</span>` : ''}</p>` : `<p class="hint">Stupeň zatím nezadaný.</p>`}
     ${sp.dangerNote ? `<p class="tx">${esc(sp.dangerNote)}</p>` : ''}
     <h3>Zajímavosti</h3>
     ${notes.map(({it, n}) => noteHtml(it, n)).join('')}
@@ -1182,7 +1185,7 @@ function openSpForm(sp, preset) {
   $('eIucn').value = sp?.iucn || ''; $('eIucnCz').value = sp?.iucnCz || ''; $('eWinter').value = sp?.winter || '';
   $('eActNote').value = sp?.actNote || ''; setAct(sp?.act || []);
   $('eFood').value = sp?.food || ''; $('eDanger').value = sp?.danger || ''; $('eDangerNote').value = sp?.dangerNote || '';
-  $('eDhow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', !!sp && sp.dangerHow.includes(b.dataset.d)));
+  drawDhow(sp?.dangerHow || []);
   $('eNotes').innerHTML = ''; (sp?.notes || []).forEach(n => addNoteRow(n));
   eInfo = sp?.info || 0; showWinter();
   $('eLink').value = sp?.link || '';
@@ -1192,13 +1195,15 @@ function openSpForm(sp, preset) {
 }
 for (const id of ['eIucn','eIucnCz']) $(id).innerHTML = '<option value="">Nezadáno</option>' + Object.entries(IUCN).map(([k,x]) => `<option value="${k}">${k} – ${x[0]}</option>`).join('');
 $('eDanger').innerHTML = '<option value="">Nezadáno</option>' + Object.entries(DANGER).map(([k,x]) => `<option value="${k}">${x[0]}</option>`).join('');
-$('eDhow').innerHTML = Object.entries(DHOW).map(([k,x]) => `<button type="button" data-d="${k}" aria-pressed="false">${x}</button>`).join('');
 $('eDhow').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 $('eAct').innerHTML = $('fMonths').innerHTML;
 $('eAct').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 const setAct = a => $('eAct').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', a.includes(+b.dataset.m)));
 const getAct = () => [...$('eAct').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.m);
-const showWinter = () => { $('eWinterBox').classList.toggle('hide', $('eG').value !== 'ptaci' && !$('eWinter').value); $('eActL').textContent = actName($('eG').value); };
+const showWinter = () => { $('eWinterBox').classList.toggle('hide', $('eG').value !== 'ptaci' && !$('eWinter').value); $('eActL').textContent = actName($('eG').value);
+  $('eFoodBox').classList.toggle('hide', $('eG').value === 'rostliny'); drawDhow(getDhow()); };
+const getDhow = () => [...$('eDhow').querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.d);
+function drawDhow(on) { $('eDhow').innerHTML = Object.entries(dhow($('eG').value)).map(([k,x]) => `<button type="button" data-d="${k}" aria-pressed="${on.includes(k)}">${x}</button>`).join(''); }
 $('eG').addEventListener('change', showWinter);
 // zajímavosti přímo ve formuláři
 function addNoteRow(n, box = 'eNotes') {
@@ -1457,7 +1462,7 @@ $('spForm').addEventListener('submit', async e => {
     note:$('eNote').value.trim(), tags:parseTags($('eTags').value), link:$('eLink').value.trim(), ...ePhoto.value(), own,
     order:$('eOrder').value.trim(), family:$('eFamily').value.trim(), genus:$('eGenus').value.trim(), iucn:$('eIucn').value, iucnCz:$('eIucnCz').value,
     winter:$('eWinter').value.trim(), food:$('eFood').value.trim(), act:getAct(), actNote:$('eActNote').value.trim(), danger:$('eDanger').value, dangerNote:$('eDangerNote').value.trim(),
-    dangerHow:[...$('eDhow').querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.d), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
+    dangerHow:getDhow(), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
   hide('spFormOv');
   if (eFrom && store[eFrom]) { const p = store[eFrom]; p.sp = id; p.updated = Date.now(); dirty.add(p.id); }
   saveItem(sp); openSpecies(id);
