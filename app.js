@@ -27,6 +27,9 @@ const parseTags = s => [...new Set(String(s || '').split(/[\s,;]+/).map(normTag)
 const cat = k => TYPES[k] ? k : (OLD_CAT[k] || null);
 const GROUPS = {savci:'Savci',ptaci:'Ptáci',more:'Mořský život',plazi:'Plazi a obojživelníci',ryby:'Ryby',hmyz:'Hmyz a bezobratlí',rostliny:'Rostliny a houby'};
 const HABS = {vzduch:'Ve vzduchu',stromy:'Na stromech',zeme:'Na zemi',voda:'U vody, na vodě',podvodou:'Pod vodou'};
+// prostředí je seznam (druh může žít na víc místech); starší záznamy mají jen jeden text
+const cleanHabs = h => { const a = Array.isArray(h) ? h : [h]; return Object.keys(HABS).filter(k => a.includes(k)); };
+const habsText = h => h.map((k,i) => i ? HABS[k][0].toLowerCase() + HABS[k].slice(1) : HABS[k]).join(', ');
 const TAGS = {...Object.fromEntries(Object.entries(TYPES).map(([k,v]) => [k, v.l])), jine:'Jiné'};   // kategorie zápisků
 const K_ITEMS = 'mapa.items.v2', K_DIRTY = 'mapa.dirty.v2', K_UI = 'mapa.ui.v2', K_SYNC = 'mapa.lastSync';
 
@@ -70,13 +73,18 @@ const cleanNotes = a => Array.isArray(a) ? a.filter(z => z && z.text).map(z => (
   src:String(z.src || '').slice(0,500), link:String(z.link || '').slice(0,500), at:+z.at || 0})) : [];
 const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // hledání bez ohledu na háčky a čárky
 const spKey = s => fold(s).trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+// stupně ohrožení podle Červeného seznamu
+const IUCN = {LC:['málo dotčený','#1f7a45'], NT:['téměř ohrožený','#5f7300'], VU:['zranitelný','#946200'], EN:['ohrožený','#b34700'], CR:['kriticky ohrožený','#b3202c'],
+  EW:['vyhynulý ve volné přírodě','#4a3a55'], EX:['vyhynulý','#1c1c1c'], DD:['chybí údaje','#5b6d74']};
 // karta druhu: na rozdíl od bodu nemá souřadnice; body na ni odkazují přes it.sp
 function cleanSpecies(x) {
   const s = {kind:'species', id:String(x.id || uid('sp_')), type:'priroda', name:String(x.name || '').slice(0,200), latin:String(x.latin || '').slice(0,200),
-    group:GROUPS[x.group] ? x.group : '', habitat:HABS[x.habitat] ? x.habitat : '', status:['seen','want'].includes(x.status) ? x.status : '',
+    group:GROUPS[x.group] ? x.group : '', habitat:cleanHabs(x.habitat), status:['seen','want'].includes(x.status) ? x.status : '',
     months:Array.isArray(x.months) ? [...new Set(x.months.map(Number).filter(m => m>=1 && m<=12))] : [],
     tags:Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0,40) : [], f:{},
-    note:String(x.note || '').slice(0,5000), link:String(x.link || '').slice(0,500), photo:String(x.photo || '').slice(0,800), photoSrc:String(x.photoSrc || '').slice(0,500),
+    note:String(x.note || '').slice(0,5000), link:String(x.link || '').slice(0,500), photo:String(x.photo || '').slice(0,800), photoSrc:String(x.photoSrc || '').slice(0,500), own:String(x.own || '').slice(0,40),
+    order:String(x.order || '').slice(0,120), family:String(x.family || '').slice(0,120), genus:String(x.genus || '').slice(0,120),
+    iucn:IUCN[x.iucn] ? x.iucn : '', iucnCz:IUCN[x.iucnCz] ? x.iucnCz : '', winter:String(x.winter || '').slice(0,3000), info:+x.info || 0,
     notes:cleanNotes(x.notes), updated:+x.updated || 0, deleted:!!x.deleted};
   return s.name ? s : null;
 }
@@ -88,7 +96,7 @@ function clean(x) {
   const n = v => typeof v === 'number' ? v : parseFloat(v);
   const it = {
     id:String(x.id || uid('i')), type:cat(x.type) || 'zazitky', name:String(x.name || '').slice(0,200),
-    latin:String(x.latin || '').slice(0,200), group:GROUPS[x.group] ? x.group : '', habitat:HABS[x.habitat] ? x.habitat : '',
+    latin:String(x.latin || '').slice(0,200), group:GROUPS[x.group] ? x.group : '', habitat:cleanHabs(x.habitat),
     months:Array.isArray(x.months) ? x.months.map(Number).filter(m => m>=1 && m<=12) : [],
     tags:Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0,40) : [],
     f:cleanF(x.f),
@@ -210,7 +218,7 @@ function matches(it) {
   if (st.group || st.hab) {
     if (it.type !== 'priroda') return false;
     if (st.group && it.group !== st.group) return false;
-    if (st.hab && it.habitat !== st.hab) return false;
+    if (st.hab && !it.habitat.includes(st.hab)) return false;
   }
   if (st.q) {
     const q = st.q.toLowerCase();
@@ -246,7 +254,7 @@ function noteHtml(it, n) {
 function popHtml(it) {
   const t = TYPES[it.type];
   const bar = MS.map((m,i) => `<span class="${!it.months.length || it.months.includes(i+1) ? 'y' : ''}${st.months.has(i+1) ? ' now' : ''}">${m[0]}</span>`).join('');
-  const tags = [...[...topicsOf(it)].map(k => TYPES[k].l), GROUPS[it.group], HABS[it.habitat]].filter(Boolean);
+  const tags = [...[...topicsOf(it)].map(k => TYPES[k].l), GROUPS[it.group], habsText(it.habitat)].filter(Boolean);
   const tagTxt = [...new Set(tags)].map(esc).join(' · ');
   const rows = fieldRows(it);
   const fr = rows.length ? `<dl class="fr">${rows.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '';
@@ -301,7 +309,7 @@ function render() {
 
 function renderNotes() {
   const q = st.q.toLowerCase();
-  const rows = [...live(), ...species()].filter(it => [...topicsOf(it)].some(c => st.types[c]) && (!st.group || it.group === st.group) && (!st.hab || it.habitat === st.hab))
+  const rows = [...live(), ...species()].filter(it => [...topicsOf(it)].some(c => st.types[c]) && (!st.group || it.group === st.group) && (!st.hab || it.habitat.includes(st.hab)))
     .map(it => {
       const nameHit = q && [it.name, it.latin].join(' ').toLowerCase().includes(q);
       const ns = it.notes.filter(n => (n.tag === 'jine' || st.types[n.tag]) && (!q || nameHit || [n.text, n.src].join(' ').toLowerCase().includes(q)));
@@ -420,7 +428,12 @@ function removeItem(id) {
 
 // ---------- formulář bodu
 $('fG').innerHTML = Object.entries(GROUPS).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
-$('fH').innerHTML = Object.entries(HABS).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
+for (const id of ['fH','eH']) {
+  $(id).innerHTML = Object.entries(HABS).map(([k,v]) => `<button type="button" data-h="${k}" aria-pressed="false">${v}</button>`).join('');
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+}
+const setHabs = (id, h) => { const a = cleanHabs(h); $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', a.includes(b.dataset.h))); };
+const getHabs = id => [...$(id).querySelectorAll('button[aria-pressed=true]')].map(b => b.dataset.h);
 $('fMonths').innerHTML = MS.map((m,i) => `<button type="button" data-m="${i+1}" aria-pressed="false">${m}</button>`).join('');
 $('fType').innerHTML = Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v.l}</option>`).join('');
 $('fRecur').innerHTML = Object.entries(RECUR).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
@@ -454,7 +467,7 @@ function openForm(it, latlng, preset) {
   $('formTitle').textContent = it ? 'Upravit bod' : 'Nový bod';
   $('fType').value = it?.type || p.type || 'priroda';
   $('fName').value = it?.name || p.name || ''; $('fLatin').value = it?.latin || p.latin || '';
-  $('fG').value = it?.group || p.group || 'savci'; $('fH').value = it?.habitat || p.habitat || 'zeme';
+  $('fG').value = it?.group || p.group || 'savci'; setHabs('fH', it?.habitat || p.habitat);
   for (const k of Object.keys(FIELDS)) $('ff_' + k).value = f[k] || (k === 'place' && p.place) || '';
   $('fRecur').value = f.recur || 'rocne'; $('fEvery').value = f.every || ''; $('fYear').value = f.year || ''; $('fYears').value = f.years || '';
   const ms = it?.months || [...st.months];
@@ -482,7 +495,7 @@ $('form').addEventListener('submit', e => {
   }
   const it = {
     ...(editing || {}), id:editing?.id || uid('i'), type, name,
-    latin:type==='priroda' ? $('fLatin').value.trim() : '', group:type==='priroda' ? $('fG').value : '', habitat:type==='priroda' ? $('fH').value : '',
+    latin:type==='priroda' ? $('fLatin').value.trim() : '', group:type==='priroda' ? $('fG').value : '', habitat:type==='priroda' ? getHabs('fH') : [],
     months:NO_MONTHS.has(type) ? [] : [...document.querySelectorAll('#fMonths button[aria-pressed=true]')].map(b => +b.dataset.m),
     tags:parseTags($('fTags').value), f,
     lat:+lat.toFixed(5), lng:+lng.toFixed(5), note:$('fNote').value.trim(), link:$('fLink').value.trim(),
@@ -851,9 +864,14 @@ $('gbifQ').addEventListener('input', () => {
   if (q.length < 3) { $('gbifSug').innerHTML = ''; return; }
   sugTimer = setTimeout(() => suggest(q), 300);
 });
+// žádní pavouci (přání uživatelky): nenabízet, nehledat jejich výskyty ani fotky; platí i pro příbuzné, kteří tak vypadají
+const NO_ORDERS = new Set(['Araneae','Opiliones','Amblypygi','Solifugae']);
+const isSpider = x => NO_ORDERS.has(x.order) || NO_ORDERS.has(x.canonicalName);
+const SPIDER_CS = /(?<!\p{L})(pavou(k|ci|ka|ků|kem|kům)|sklípkan\p{L}*|sekáč(i|e|ů)?)(?!\p{L})/iu, SPIDER_EN = /\b(spiders?|tarantulas?|harvestm[ae]n)\b(?! (monkey|crab|plant|lil|orchid))/i;
+const spiderText = p => (p.lang === 'cs' ? SPIDER_CS : SPIDER_EN).test(p.title + '. ' + p.full.slice(0, 250));
 async function gbifSpecies(q) {
   const r = await fetch(`${GBIF}/species/search?q=${encodeURIComponent(q)}&datasetKey=d7dddbf4-2cf0-4f39-9b2a-bb099caae36c&status=ACCEPTED&limit=12`).then(r => r.json());
-  return (r.results || []).filter(x => ['SPECIES','SUBSPECIES','GENUS'].includes(x.rank));
+  return (r.results || []).filter(x => ['SPECIES','SUBSPECIES','GENUS'].includes(x.rank) && !isSpider(x));
 }
 const vern = (x, lang) => (x.vernacularNames || []).find(v => v.language === lang)?.vernacularName || '';
 async function suggest(q) {
@@ -874,7 +892,8 @@ async function openOccByName(sci) {
   $('gbifBar').classList.remove('hide'); $('gbifBtn').classList.add('on');
   try {
     const r = await fetch(`${GBIF}/species/match?name=${encodeURIComponent(sci)}`).then(r => r.json());
-    if (r.usageKey) selectOcc({key:String(r.usageKey), sci:r.canonicalName || sci, name:''});
+    if (isSpider(r)) { $('gbifInfo').classList.remove('hide'); $('gbifInfo').textContent = 'Pavouky aplikace neukazuje.'; }
+    else if (r.usageKey) selectOcc({key:String(r.usageKey), sci:r.canonicalName || sci, name:''});
     else { $('gbifQ').value = sci; suggest(sci); }
   } catch (e) { $('gbifInfo').classList.remove('hide'); $('gbifInfo').textContent = 'Databáze GBIF teď nejde načíst.'; }
 }
@@ -970,17 +989,21 @@ function linkSpecies() {
 
 function spMatches(sp, pts, skip) {
   if (skip !== 'group' && st.aGroup && sp.group !== st.aGroup) return false;
-  if (st.aHab && sp.habitat !== st.aHab) return false;
+  if (st.aHab && !sp.habitat.includes(st.aHab)) return false;
   if (st.aStatus && sp.status !== st.aStatus) return false;
   if (st.aq) {
     const q = st.aq.toLowerCase();
     if (q.startsWith('#')) { const t = normTag(q); if (t && !sp.tags.some(x => x.startsWith(t))) return false; }
-    else if (!fold([sp.name, sp.latin, sp.note, ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
+    else if (!fold([sp.name, sp.latin, sp.order, sp.family, sp.genus, sp.note, sp.winter, ...sp.tags, ...sp.notes.flatMap(n => [n.text, n.src]), ...pts.flatMap(p => [p.name, p.note, ...Object.values(p.f)])].join(' ')).includes(fold(q))) return false;
   }
   return true;
 }
 const inSpMonths = (m, set) => !set.size || (!!m && m.some(x => set.has(x)));
-const spPhoto = (sp, cls) => `<span class="ph ${cls || ''}" style="--g:${GHEX[sp.group] || '#5b6d74'}"><span class="ico" aria-hidden="true">${GICO[sp.group] || '🔎'}</span>${isHttps(sp.photo) ? `<img src="${esc(sp.photo)}" alt="" loading="lazy" crossorigin="anonymous">` : ''}</span>`;
+// vlastní fotka má přednost před fotkou z internetu
+const ownUrl = new Map();                    // id druhu -> adresa vlastní fotky v tomto zařízení
+const spImg = sp => (sp.own && ownUrl.get(sp.id)) || (isHttps(sp.photo) ? sp.photo : '');
+const spPhoto = (sp, cls) => { const u = spImg(sp);
+  return `<span class="ph ${cls || ''}" style="--g:${GHEX[sp.group] || '#5b6d74'}"><span class="ico" aria-hidden="true">${GICO[sp.group] || '🔎'}</span>${u ? `<img src="${esc(u)}" alt=""${u.startsWith('blob:') ? '' : ' loading="lazy" crossorigin="anonymous"'}>` : ''}</span>`; };
 const spBar = (m, set) => `<span class="mbar" aria-hidden="true">${MS.map((x,i) => `<i class="${m && m.includes(i+1) ? 'y' : ''}${set.has(i+1) ? ' now' : ''}"></i>`).join('')}</span>`;
 const STAT = {seen:'Viděla jsem', want:'Chci vidět'};
 
@@ -1011,10 +1034,10 @@ function renderAtlas() {
   $('aFilt').setAttribute('aria-expanded', !$('aMore').classList.contains('hide'));
   const any = nf || st.aGroup || st.aq || set.size;
   const unk = set.size ? fit.filter(r => !r.m).length : 0;
-  const noPh = species().filter(s => !s.photo).length;
+  const noPh = species().filter(s => !s.info).length;
   $('aInfo').innerHTML = `<span>${vis.length} ${plural(vis.length,'druh','druhy','druhů')}${any ? ` z ${all.length}` : ''}${unk ? ` · ${unk} bez zadaných měsíců` : ''}</span>`
     + (any ? '<button class="linkbtn" data-act="clear">Zrušit filtry</button>' : '')
-    + (noPh && !filling ? `<button class="linkbtn" data-act="fill">Doplnit chybějící fotky (${noPh})</button>` : '');
+    + (noPh && !filling ? `<button class="linkbtn" data-act="fill">Doplnit údaje a fotky (${noPh})</button>` : '');
   $('cards').innerHTML = vis.length ? vis.map(({sp, pts, m}) => `<li><button class="card" data-sp="${esc(sp.id)}">${spPhoto(sp)}
     ${sp.status ? `<span class="badge ${sp.status}">${sp.status === 'seen' ? '✓' : '★'}<span class="vh"> ${STAT[sp.status]}</span></span>` : ''}
     <span class="cb"><span class="nm">${esc(sp.name)}</span>${sp.latin ? `<span class="lt">${esc(sp.latin)}</span>` : ''}${spBar(m, set)}<span class="mt">${m ? '' : 'měsíce nezadané · '}${pts.length ? `${pts.length} ${plural(pts.length,'místo','místa','míst')}` : 'bez místa'}</span></span></button></li>`).join('')
@@ -1037,24 +1060,38 @@ function openSpecies(id) {
 function renderSpecies() {
   const sp = store[curSp], pts = pointsOf(sp), m = spMonths(sp, pts);
   const notes = [...sp.notes.map(n => ({it:sp, n})), ...pts.flatMap(p => p.notes.map(n => ({it:p, n})))].sort((a,b) => b.n.at - a.n.at);
-  $('spBox').innerHTML = `<button class="close" data-act="close" aria-label="Zavřít">×</button>${spPhoto(sp, 'big')}
+  const tax = [['Řád', sp.order], ['Čeleď', sp.family], ['Rod', sp.genus]].filter(x => x[1]);
+  const red = (k, where) => k ? `<p class="red"><b style="background:${IUCN[k][1]}">${k}</b> ${IUCN[k][0]} <small>${where}</small></p>` : '';
+  const bird = sp.group === 'ptaci';
+  const atlas = bird && sp.latin ? `<p class="ln"><a href="https://atlas.birds.cz/cs?q=${encodeURIComponent(sp.latin)}" target="_blank" rel="noopener">Otevřít v Atlasu ptáků ČSO</a></p>` : '';
+  const own = sp.own && ownUrl.get(sp.id);
+  $('spBox').innerHTML = `<button class="close" data-act="close" aria-label="Zavřít">×</button>
+  <div class="hdr">
+    <div class="ha"><h2 id="spTitle">${esc(sp.name)}</h2>${sp.latin ? `<p class="lt">${esc(sp.latin)}</p>` : ''}
+      ${tax.length ? `<dl class="tax">${tax.map(([k,x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : ''}</div>
+    <div class="hp2">${spPhoto(sp, 'side')}${!own && isHttps(sp.photo) && isHttps(sp.photoSrc) ? `<a class="fs" href="${esc(sp.photoSrc)}" target="_blank" rel="noopener">zdroj fotky</a>` : ''}</div>
+    <div class="hb"><h3>Kde se nachází</h3>
+      <p class="env">${esc([GROUPS[sp.group], habsText(sp.habitat)].filter(Boolean).join(' · ')) || 'Prostředí nezadané'}</p>
+      ${pts.length ? `<ul class="pl">${pts.map(p => `<li><button data-place="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc([monthsText(p), p.note].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>` : ''}
+      <div class="ra"><button class="sm" data-act="place">+ Přidat místo</button>${sp.latin ? '<button class="sm" data-act="occ">Výskyty na mapě</button>' : ''}</div>
+      <div class="seg" role="group" aria-label="Můj stav">${Object.entries(STAT).map(([k,l]) => `<button data-stat="${k}" aria-pressed="${sp.status === k}">${k === 'seen' ? '✓' : '★'} ${l}</button>`).join('')}</div></div>
+  </div>
   <div class="sb">
-    <h2 id="spTitle">${esc(sp.name)}</h2>${sp.latin ? `<p class="lt">${esc(sp.latin)}</p>` : ''}
-    <p class="hint">${[GROUPS[sp.group], HABS[sp.habitat]].filter(Boolean).map(esc).join(' · ')}</p>
-    <div class="seg" role="group" aria-label="Můj stav">${Object.entries(STAT).map(([k,l]) => `<button data-stat="${k}" aria-pressed="${sp.status === k}">${k === 'seen' ? '✓' : '★'} ${l}</button>`).join('')}</div>
     <h3>Kdy</h3>
-    <div class="bar" style="--c:${TYPES.priroda.hex}">${MS.map((x,i) => `<span class="${m && m.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>
+    <div class="bar">${MS.map((x,i) => `<span class="${m && m.includes(i+1) ? 'y' : ''}">${x}</span>`).join('')}</div>
     <p class="hint">${esc(spMonthsText(m))}${m && !sp.months.length ? ' (podle míst)' : ''}</p>
-    ${sp.note ? `<p class="tx">${esc(sp.note)}</p>` : ''}
-    ${sp.tags.length ? `<div class="tagrow">${tagChips(sp.tags)}</div>` : ''}
-    <h3>Místa</h3>
-    ${pts.length ? `<ul class="pl">${pts.map(p => `<li><button data-place="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc([monthsText(p), p.note].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>` : '<p class="hint">Zatím bez místa, druh je jen v atlasu.</p>'}
-    <div class="ra"><button class="sm" data-act="place">+ Přidat místo</button>${sp.latin ? '<button class="sm" data-act="occ">Skutečné výskyty na mapě</button>' : ''}</div>
+    <h3>Popis</h3>
+    ${sp.note ? `<p class="tx">${esc(sp.note)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}
+    ${isHttps(sp.link) ? `<p class="ln"><a href="${esc(sp.link)}" target="_blank" rel="noopener">${/wikipedia\.org/.test(sp.link) ? 'Celý článek na Wikipedii' : 'Více na webu'}</a></p>` : ''}
     <h3>Zajímavosti</h3>
     ${notes.map(({it, n}) => noteHtml(it, n)).join('')}
     <div class="ra"><button class="sm" data-act="note">+ Zajímavost</button></div>
-    ${[isHttps(sp.link) ? `<a href="${esc(sp.link)}" target="_blank" rel="noopener">Více na webu</a>` : '', isHttps(sp.photo) && isHttps(sp.photoSrc) ? `<a href="${esc(sp.photoSrc)}" target="_blank" rel="noopener">Zdroj fotky</a>` : ''].filter(Boolean).map(x => `<p class="ln">${x}</p>`).join('')}
-    <div class="ra end"><button class="sm del" data-act="del">${spDelArm ? 'Opravdu smazat kartu?' : 'Smazat'}</button><button class="sm pri" data-act="edit">Upravit</button></div>
+    <h3>Stupeň ohrožení</h3>
+    ${red(sp.iucn, 've světě (IUCN)') + red(sp.iucnCz, 'v Česku') || '<p class="hint">Zatím nevyplněno.</p>'}
+    ${bird || sp.winter ? `<h3>Zimoviště</h3>${sp.winter ? `<p class="tx">${esc(sp.winter)}</p>` : '<p class="hint">Zatím nevyplněno.</p>'}` : ''}
+    ${atlas}
+    ${sp.tags.length ? `<div class="tagrow">${tagChips(sp.tags)}</div>` : ''}
+    <div class="ra end"><button class="sm del" data-act="del">${spDelArm ? 'Opravdu smazat kartu?' : 'Smazat'}</button><button class="sm pri" data-act="edit">Upravit vše</button></div>
   </div>`;
 }
 $('spBox').addEventListener('click', e => {
@@ -1069,25 +1106,97 @@ $('spBox').addEventListener('click', e => {
   else if (d.act === 'occ') { hide('spOv'); setView('map'); openOccByName(sp.latin); }
   else if (d.act === 'note') openNote(sp.id);
   else if (d.act === 'edit') openSpForm(sp);
-  else if (d.act === 'del') { if (!spDelArm) { spDelArm = true; b.textContent = 'Opravdu smazat kartu?'; return; } hide('spOv'); removeItem(sp.id); }
+  else if (d.act === 'del') { if (!spDelArm) { spDelArm = true; b.textContent = 'Opravdu smazat kartu?'; return; } hide('spOv'); if (sp.own) dropOwn(sp.id); removeItem(sp.id); }
 });
 
 // ---- formulář druhu
 const opt0 = '<option value="">Neurčeno</option>';
-$('eG').innerHTML = opt0 + $('fG').innerHTML; $('eH').innerHTML = opt0 + $('fH').innerHTML;
+$('eG').innerHTML = opt0 + $('fG').innerHTML;
 $('eMonths').innerHTML = $('fMonths').innerHTML;
 $('eMonths').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+let ePend = undefined, eInfo = 0;           // ePend: undefined = beze změny, Blob = nová vlastní fotka, null = odebrat vlastní
 let spEdit = null, ePhotoSrc = '', eReq = 0, eTimer = null, eFrom = null;
 function openSpForm(sp, preset) {
   spEdit = sp || null; eFrom = preset?.from || null; eReq++; clearTimeout(eTimer);
   const s = sp || preset || {};
   $('spFormTitle').textContent = sp ? 'Upravit druh' : 'Nový druh';
-  $('eName').value = s.name || ''; $('eLatin').value = s.latin || ''; $('eG').value = s.group || ''; $('eH').value = s.habitat || '';
+  $('eName').value = s.name || ''; $('eLatin').value = s.latin || ''; $('eG').value = s.group || ''; setHabs('eH', s.habitat);
   $('eNote').value = sp?.note || ''; $('eTags').value = sp?.tags.length ? sp.tags.map(t => '#' + t).join(' ') : '';
+  $('eOrder').value = sp?.order || ''; $('eFamily').value = sp?.family || ''; $('eGenus').value = sp?.genus || '';
+  $('eIucn').value = sp?.iucn || ''; $('eIucnCz').value = sp?.iucnCz || ''; $('eWinter').value = sp?.winter || '';
+  $('eNotes').innerHTML = ''; (sp?.notes || []).forEach(addNoteRow);
+  ePend = undefined; eInfo = sp?.info || 0; $('eFile').value = ''; showWinter();
   $('eLink').value = sp?.link || ''; $('ePhoto').value = sp?.photo || ''; ePhotoSrc = sp?.photoSrc || '';
   document.querySelectorAll('#eMonths button').forEach(b => b.setAttribute('aria-pressed', !!sp && sp.months.includes(+b.dataset.m)));
-  $('eSug').innerHTML = ''; $('eMsg').textContent = ''; $('eMoreBox').open = !!sp;
+  $('eSug').innerHTML = ''; $('eMsg').textContent = ''; $('eMoreBox').open = !!sp; previewPhoto();
   show('spFormOv'); if (!sp) $('eName').focus();
+}
+for (const id of ['eIucn','eIucnCz']) $(id).innerHTML = '<option value="">Nezadáno</option>' + Object.entries(IUCN).map(([k,x]) => `<option value="${k}">${k} – ${x[0]}</option>`).join('');
+const showWinter = () => $('eWinterBox').classList.toggle('hide', $('eG').value !== 'ptaci' && !$('eWinter').value);
+$('eG').addEventListener('change', showWinter);
+// zajímavosti přímo ve formuláři
+function addNoteRow(n) {
+  const d = document.createElement('div'); d.className = 'nrow'; d.dataset.nid = n?.id || '';
+  d.innerHTML = '<textarea aria-label="Zajímavost" placeholder="Co jsem se dozvěděla…"></textarea><input aria-label="Kde jsem to četla" placeholder="Kde jsem to četla (nepovinné)"><button type="button" class="linkbtn">Odebrat zajímavost</button>';
+  d.querySelector('textarea').value = n?.text || ''; d.querySelector('input').value = n?.src || '';
+  $('eNotes').append(d); return d;
+}
+$('eNoteAdd').addEventListener('click', () => addNoteRow().querySelector('textarea').focus());
+$('eNotes').addEventListener('click', e => { if (e.target.closest('button')) e.target.closest('.nrow').remove(); });
+const readNotes = old => [...document.querySelectorAll('#eNotes .nrow')].map(d => {
+  const o = old.find(n => n.id === d.dataset.nid), text = d.querySelector('textarea').value.trim(), src = d.querySelector('input').value.trim();
+  return text ? {...(o || {id:uid('n'), tag:'priroda', link:'', at:Date.now()}), text, src} : null;
+}).filter(Boolean);
+// vlastní fotka: zmenší se a uloží do úložiště prohlížeče (IndexedDB)
+let ePrevUrl = '';
+function previewPhoto() {
+  if (ePrevUrl) { URL.revokeObjectURL(ePrevUrl); ePrevUrl = ''; }
+  const own = ePend instanceof Blob ? (ePrevUrl = URL.createObjectURL(ePend)) : ePend === undefined && spEdit?.own ? ownUrl.get(spEdit.id) || '' : '';
+  const web = $('ePhoto').value.trim(), u = own || (isHttps(web) ? web : '');
+  $('ePrev').innerHTML = u ? `<img src="${esc(u)}" alt="Náhled fotky">` : '<span>bez fotky</span>';
+  $('ePrevT').textContent = own ? 'Vlastní fotka' : u ? 'Fotka z internetu' : 'Zatím bez fotky';
+  $('eOwnDel').classList.toggle('hide', !own); $('eOwnDel').textContent = isHttps(web) ? 'Vrátit fotku z internetu' : 'Odebrat vlastní fotku';
+  $('eWebDel').classList.toggle('hide', !!own || !u);
+}
+async function shrink(file) {
+  const u = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = u; await im.decode();
+    const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', .82));
+  } finally { URL.revokeObjectURL(u); }
+}
+$('eOwnBtn').addEventListener('click', () => $('eFile').click());
+$('eFile').addEventListener('change', async () => {
+  const f = $('eFile').files[0]; if (!f) return;
+  try { ePend = await shrink(f); $('eMsg').textContent = ''; } catch (e) { $('eMsg').textContent = 'Tuhle fotku se nepodařilo otevřít. Zkus ji uložit jako JPG.'; }
+  $('eFile').value = ''; previewPhoto();
+});
+$('eOwnDel').addEventListener('click', () => { ePend = null; previewPhoto(); });
+$('eWebDel').addEventListener('click', () => { $('ePhoto').value = ''; ePhotoSrc = ''; previewPhoto(); });
+let dbP = null;
+const idb = () => dbP || (dbP = new Promise((ok, no) => { const q = indexedDB.open('mapa-fotky', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('own'); q.onsuccess = () => ok(q.result); q.onerror = () => { dbP = null; no(q.error); }; }));
+const idbDo = async (mode, fn) => { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction('own', mode), q = fn(t.objectStore('own'));
+  t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); };
+// ukládá se jako ArrayBuffer (Safari má s Bloby v IndexedDB občas potíže)
+async function putOwn(id, blob) {
+  const buf = await blob.arrayBuffer();
+  await idbDo('readwrite', o => o.put(buf, id));
+  if (ownUrl.has(id)) URL.revokeObjectURL(ownUrl.get(id));
+  ownUrl.set(id, URL.createObjectURL(blob));
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+}
+async function dropOwn(id) {
+  if (ownUrl.has(id)) { URL.revokeObjectURL(ownUrl.get(id)); ownUrl.delete(id); }
+  try { await idbDo('readwrite', o => o.delete(id)); } catch (e) {}
+}
+async function loadOwn() {
+  for (const sp of species()) if (sp.own && !ownUrl.has(sp.id)) {
+    const b = await idbDo('readonly', o => o.get(sp.id)); if (b) ownUrl.set(sp.id, URL.createObjectURL(new Blob([b], {type:'image/jpeg'})));
+  }
 }
 $('eCancel').addEventListener('click', () => { eReq++; hide('spFormOv'); });
 // skupina podle zařazení v GBIF; co nejde určit jistě, zůstane na uživatelce
@@ -1117,24 +1226,77 @@ $('eName').addEventListener('input', () => {
 $('eSug').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.n) $('eName').value = b.dataset.n[0].toUpperCase() + b.dataset.n.slice(1);
-  $('eLatin').value = b.dataset.s; if (b.dataset.g) $('eG').value = b.dataset.g;
+  $('eLatin').value = b.dataset.s; if (b.dataset.g) { $('eG').value = b.dataset.g; showWinter(); }
   $('eSug').innerHTML = ''; eReq++; fillFromWiki();
 });
 $('eFill').addEventListener('click', fillFromWiki);
 
 // Wikipedie: úvod článku a fotka. Podle latinského názvu bere jen článek, který ten název opravdu obsahuje.
 const LATIN_RE = /\(([A-Z][a-z]+ [a-z-]{3,}(?: [a-z-]{3,})?)[,;)]/;
-const WIKI_Q = 'action=query&prop=extracts|pageimages|info&exintro=1&explaintext=1&piprop=thumbnail&pithumbsize=500&inprop=url&redirects=1&format=json&formatversion=2&origin=*';
+const WIKI_Q = 'action=query&prop=extracts|pageimages|pageprops|info&explaintext=1&exsectionformat=wiki&ppprop=wikibase_item|disambiguation&piprop=thumbnail&pithumbsize=500&inprop=url&redirects=1&format=json&formatversion=2&origin=*';
 async function wikiPage(lang, how, q) {
   const what = how === 'title' ? `titles=${encodeURIComponent(q)}` : `generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(q)}`;
   const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?${WIKI_Q}&${what}`);
   if (!r.ok) throw new Error('wiki ' + r.status);
   const p = (await r.json())?.query?.pages?.[0];
-  if (!p || p.missing || !p.extract) return null;
-  let text = p.extract.trim();
+  if (!p || p.missing || !p.extract || p.pageprops?.disambiguation !== undefined) return null;
+  const body = p.extract, intro = body.split(/\n+==/)[0].trim();
+  let text = intro;
   if (text.length > 700) { const cut = text.slice(0, 700), i = cut.lastIndexOf('. '); text = i > 200 ? cut.slice(0, i + 1) : cut + '…'; }
-  return {lang, title:p.title, full:p.extract, text, url:p.fullurl || '', photo:p.thumbnail?.source || ''};
+  const out = {lang, title:p.title, full:intro, body, item:p.pageprops?.wikibase_item || '', text, url:p.fullurl || '', photo:p.thumbnail?.source || ''};
+  return spiderText(out) ? null : out;
 }
+// věty z článku vybrané podle klíčových slov (váha, slova), v původním pořadí
+const sentences = t => t.replace(/\s*\n+\s*/g, ' ').split(/(?<=[^\s.]{3}[.!?]|\s(?:cm|mm|kg|m|g|let)\.)\s+(?=[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])/).map(x => x.trim()).filter(x => x.length > 20 && x.length < 420);
+function pick(list, rules, max, chars, min) {
+  const sc = list.map((x,i) => ({x, i, s:rules.reduce((a,[w,re]) => a + (re.test(x) ? w : 0), 0)})).filter(o => o.s >= min).sort((a,b) => b.s - a.s || a.i - b.i);
+  const out = []; let n = 0;
+  for (const o of sc) { if (out.length >= max) break; if (n + o.x.length > chars) continue; out.push(o); n += o.x.length; }
+  return out.sort((a,b) => a.i - b.i).map(o => o.x).join(' ');
+}
+const LOOK = [[2,/zbarven|peř|srst|kožich|skvrn|pruh|kresb/i], [2,/charakteristick|nápadn|typick|poznáv|rozezn|odliš/i], [2,/dél[kc]|velikost|hmotnost|rozpětí|dorůst|výšk|\b(cm|kg|mm)\b/i],
+  [1,/hlav|zobák|křídl|ocas|ploutv|nohy|končetin|uši|ouš|oči|očí|hřbet|břich|hřív|roh/i], [1,/sam(ec|ci|ice)|mláď/i], [1,/květ|list|plod|stonk|kmen|korun|kůr/i],
+  [-2,/hnízd|potrav|loví|sluch|zrak|vejc|populac/i]];
+const WINT = [[3,/zimoviš|zimuj|přezimuj|přezimov/i], [2,/(?<!\p{L})(tažn|přelétav)|stál(ý|í|ým|ými)\s+(pt|druh)|částečně tažn/iu], [2,/přes zimu|zimní období|na zimu/i], [1,/migruj|odlét|táhn|přilét|zalét/i], [1,/Afri|Evrop|Asi|Středomoř|Čes|Indi|Ameri/]];
+function lookText(p) {
+  const m = p.body.match(/\n==+\s*(?:Popis|Vzhled|Charakteristika|Znaky|Morfologie|Stavba těla|Anatomie)[^=\n]*==+\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);
+  const sec = m ? m[1].split(/\n===+\s*(?:Hlas|Taxonom|Podobn|Záměn)/i)[0].replace(/\n===+[^=]*===+/g, '\n') : '';
+  const t = sec && pick(sentences(sec), LOOK, 4, 650, 2);
+  return t && t.length > 80 ? t : p.text;
+}
+const winterText = p => pick(sentences(p.body.replace(/\n==+\s*(Odkazy|Reference|Externí odkazy|Literatura)[\s\S]*$/i, '').replace(/\n==+[^=]*==+/g, '\n')), WINT, 2, 500, 3);
+const lc = t => t ? t[0].toLowerCase() + t.slice(1) : t;
+// řád, čeleď a rod z GBIF, česká jména z přesměrování na české Wikipedii
+async function taxonomy(latin) {
+  const g = await fetch(`${GBIF}/species/match?name=${encodeURIComponent(latin)}`).then(r => r.json());
+  const ranks = {order:g.order, family:g.family, genus:g.genus}, want = Object.values(ranks).filter(Boolean);
+  if (!want.length || g.matchType === 'NONE') return {};
+  const cz = {};
+  try {
+    const q = (await fetch(`https://cs.wikipedia.org/w/api.php?action=query&prop=extracts|pageprops&exintro=1&explaintext=1&exsentences=2&exlimit=max&ppprop=disambiguation&redirects=1&format=json&formatversion=2&origin=*&titles=${encodeURIComponent(want.join('|'))}`).then(r => r.json())).query;
+    const to = Object.fromEntries((q.redirects || []).map(x => [x.from, x.to]));
+    for (const w of want) { const p = q.pages.find(x => x.title === (to[w] || w));
+      if (p && !p.missing && p.pageprops?.disambiguation === undefined && p.title !== w && (p.extract || '').includes(w)) cz[w] = lc(p.title.replace(/\s*\(.*\)$/, '')); }
+  } catch (e) {}
+  return Object.fromEntries(Object.entries(ranks).filter(x => x[1]).map(([k,w]) => [k, cz[w] ? `${cz[w]} (${w})` : w]));
+}
+// stupeň ohrožení (IUCN) z Wikidat
+const IUCN_Q = {Q211005:'LC', Q719675:'NT', Q278113:'VU', Q11394:'EN', Q219127:'CR', Q239509:'EW', Q237350:'EX', Q3245245:'DD'};
+async function redList(item) {
+  if (!item) return '';
+  const c = (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=${item}&property=P141&format=json&formatversion=2&origin=*`).then(r => r.json())).claims?.P141 || [];
+  const best = c.find(x => x.rank === 'preferred') || c.filter(x => x.rank !== 'deprecated').pop();
+  return IUCN_Q[best?.mainsnak?.datavalue?.value?.id] || '';
+}
+// všechno najednou; když jeden zdroj neodpoví, ostatní se použijí a ok je false
+async function speciesInfo(name, latin) {
+  const p = await wikiSpecies(name, latin);
+  const la = latin || p?.full.match(LATIN_RE)?.[1] || '';
+  const [t, i] = await Promise.allSettled([la ? taxonomy(la) : {}, redList(p?.item)]);
+  return {p, latin:la, ok:t.status === 'fulfilled' && i.status === 'fulfilled', tax:t.value || {}, iucn:i.value || '',
+    note:p && p.lang === 'cs' ? lookText(p) : '', winter:p && p.lang === 'cs' ? winterText(p) : ''};
+}
+const plain = t => String(t || '').replace(/\s+/g, ' ').trim();
 async function wikiSpecies(name, latin) {
   if (latin) {
     const ok = p => p && (p.title + ' ' + p.full).toLowerCase().includes(latin.toLowerCase()) ? p : null;
@@ -1149,20 +1311,24 @@ async function wikiSpecies(name, latin) {
 async function fillFromWiki() {
   const name = $('eName').value.trim(), latin = $('eLatin').value.trim(), my = ++eReq;
   if (!name && !latin) { $('eMsg').textContent = 'Nejdřív napiš název.'; return; }
-  $('eMsg').textContent = 'Hledám na Wikipedii…';
+  $('eMsg').textContent = 'Hledám údaje…';
   try {
-    const p = await wikiSpecies(name, latin); if (my !== eReq) return;
-    if (!p) { $('eMsg').textContent = 'Na Wikipedii jsem druh nenašla. Můžeš ho uložit i tak.'; return; }
-    if (!name) $('eName').value = p.title;
-    if (!latin) { const m = p.full.match(LATIN_RE); if (m) $('eLatin').value = m[1]; }
-    if (!$('eNote').value.trim() && p.lang === 'cs') $('eNote').value = p.text;
-    if (!$('eLink').value) $('eLink').value = p.url;
-    if (!$('ePhoto').value && p.photo) { $('ePhoto').value = p.photo; ePhotoSrc = p.photoUrl || p.url; }
-    $('eMoreBox').open = true;
-    $('eMsg').textContent = `Doplněno z článku „${p.title}“${p.lang === 'en' ? ' (anglická Wikipedie, jen fotka a odkaz)' : ''}. Zkontroluj a uprav podle sebe.`;
-  } catch (e) { if (my === eReq) $('eMsg').textContent = 'Wikipedie teď nejde načíst (jsi online?). Druh můžeš uložit i tak.'; }
+    const r = await speciesInfo(name, latin), p = r.p; if (my !== eReq) return;
+    const set = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; };
+    set('eLatin', r.latin); set('eOrder', r.tax.order); set('eFamily', r.tax.family); set('eGenus', r.tax.genus); set('eIucn', r.iucn);
+    if (p) {
+      set('eName', p.title); set('eLink', p.url);
+      if (!$('eNote').value.trim() || plain($('eNote').value) === plain(p.text)) $('eNote').value = r.note || $('eNote').value;
+      if ($('eG').value === 'ptaci') set('eWinter', r.winter);
+      if (!$('ePhoto').value && p.photo) { $('ePhoto').value = p.photo; ePhotoSrc = p.photoUrl || p.url; }
+    }
+    if (r.ok) eInfo = 1;
+    showWinter(); previewPhoto(); $('eMoreBox').open = true;
+    $('eMsg').textContent = p ? `Doplněno z článku „${p.title}“${p.lang === 'en' ? ' (anglická Wikipedie, bez českého popisu)' : ''}. Zkontroluj a uprav podle sebe.`
+      : 'Na Wikipedii jsem druh nenašla. Můžeš ho uložit i tak.';
+  } catch (e) { if (my === eReq) $('eMsg').textContent = 'Údaje teď nejdou načíst (jsi online?). Druh můžeš uložit i tak.'; }
 }
-$('spForm').addEventListener('submit', e => {
+$('spForm').addEventListener('submit', async e => {
   e.preventDefault(); eReq++;
   const name = $('eName').value.trim(), latin = $('eLatin').value.trim(); if (!name) return;
   const same = findSpecies(latin) || (!latin && species().find(s => fold(s.name) === fold(name)));
@@ -1173,41 +1339,57 @@ $('spForm').addEventListener('submit', e => {
   let id = spEdit?.id || spId(latin, name);
   if (!spEdit && store[id] && !store[id].deleted) id = uid('sp_');
   const photo = $('ePhoto').value.trim();
-  const sp = cleanSpecies({...(spEdit || {}), id, name, latin, group:$('eG').value, habitat:$('eH').value,
+  let own = spEdit?.own || '';
+  if (ePend instanceof Blob) {
+    try { await putOwn(id, ePend); own = Date.now().toString(36); }
+    catch (err) { $('eMsg').textContent = 'Fotku se nepodařilo uložit, v zařízení asi není dost místa. Kartu můžeš uložit bez ní.'; $('eMsg').scrollIntoView({block:'center'}); ePend = undefined; previewPhoto(); return; }
+  } else if (ePend === null) { dropOwn(id); own = ''; }
+  const sp = cleanSpecies({...(spEdit || {}), id, name, latin, group:$('eG').value, habitat:getHabs('eH'),
     months:[...document.querySelectorAll('#eMonths button[aria-pressed=true]')].map(b => +b.dataset.m),
-    note:$('eNote').value.trim(), tags:parseTags($('eTags').value), link:$('eLink').value.trim(), photo, photoSrc:photo ? ePhotoSrc : '', deleted:false});
+    note:$('eNote').value.trim(), tags:parseTags($('eTags').value), link:$('eLink').value.trim(), photo, photoSrc:photo ? ePhotoSrc : '', own,
+    order:$('eOrder').value.trim(), family:$('eFamily').value.trim(), genus:$('eGenus').value.trim(), iucn:$('eIucn').value, iucnCz:$('eIucnCz').value,
+    winter:$('eWinter').value.trim(), info:eInfo, notes:readNotes(spEdit?.notes || []), deleted:false});
   hide('spFormOv');
   if (eFrom && store[eFrom]) { const p = store[eFrom]; p.sp = id; p.updated = Date.now(); dirty.add(p.id); }
   saveItem(sp); openSpecies(id);
 });
-$('ePhoto').addEventListener('input', () => { ePhotoSrc = ''; });
+$('ePhoto').addEventListener('input', () => { ePhotoSrc = ''; previewPhoto(); });
 
 // ---- hromadné doplnění fotek
 let filling = false;
 async function fillPhotos() {
   if (filling) return; filling = true;
-  const todo = species().filter(s => !s.photo).map(s => s.id); let ok = 0, fail = 0;
+  const todo = species().filter(s => !s.info).map(s => s.id); let ok = 0, fail = 0;
   for (let i = 0; i < todo.length; i++) {
-    $('aInfo').textContent = `Hledám fotky… ${i + 1} z ${todo.length}`;
+    $('aInfo').textContent = `Hledám údaje a fotky… ${i + 1} z ${todo.length}`;
     const s0 = store[todo[i]]; if (!s0 || s0.deleted) continue;
     try {
-      const p = await wikiSpecies(s0.name, s0.latin), s = store[todo[i]];
-      if (p && p.photo && s && !s.deleted && !s.photo) {
-        Object.assign(s, {photo:p.photo, photoSrc:p.photoUrl || p.url, updated:Date.now()});
-        if (!s.note && p.lang === 'cs') s.note = p.text;
-        if (!s.link) s.link = p.url;
-        dirty.add(s.id); ok++;
+      const r = await speciesInfo(s0.name, s0.latin), p = r.p, s = store[todo[i]];
+      if (s && !s.deleted) {
+        // doplňuje jen prázdná pole; popis přepíše jen tehdy, když je to nezměněný úvod z Wikipedie
+        for (const k of ['order','family','genus']) if (!s[k] && r.tax[k]) s[k] = r.tax[k];
+        if (!s.latin && r.latin && !findSpecies(r.latin)) s.latin = r.latin;
+        if (!s.iucn) s.iucn = r.iucn;
+        if (p) {
+          if (!s.photo && p.photo) { s.photo = p.photo; s.photoSrc = p.photoUrl || p.url; }
+          if (r.note && (!s.note || plain(s.note) === plain(p.text))) s.note = r.note;
+          if (!s.winter && s.group === 'ptaci') s.winter = r.winter;
+          if (!s.link) s.link = p.url;
+          ok++;
+        }
+        if (r.ok) s.info = 1;
+        s.updated = Date.now(); dirty.add(s.id);
       }
       fail = 0;
     } catch (e) { if (++fail >= 3) break; }
     await new Promise(r => setTimeout(r, 200));
   }
   filling = false; persist(); render(); scheduleSync();
-  $('aInfo').insertAdjacentHTML('afterbegin', `<span><b>${fail >= 3 ? 'Wikipedie teď neodpovídá, zkus to později.' : `Doplněno ${ok} z ${todo.length}.`}</b></span>`);
+  $('aInfo').insertAdjacentHTML('afterbegin', `<span><b>${fail >= 3 ? 'Zdroje teď neodpovídají, zkus to později.' : `Doplněno ${ok} z ${todo.length}.`}</b></span>`);
 }
 
 // ---- ovládání atlasu
-$('aHab').innerHTML = '<option value="">Všechna prostředí</option>' + $('fH').innerHTML;
+$('aHab').innerHTML = '<option value="">Všechna prostředí</option>' + Object.entries(HABS).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
 $('aq').addEventListener('input', e => { st.aq = e.target.value.trim(); renderAtlas(); });
 $('aSearch').addEventListener('submit', e => { e.preventDefault(); $('aq').blur(); });
 $('aFilt').addEventListener('click', () => { $('aMore').classList.toggle('hide'); renderAtlas(); });
@@ -1334,9 +1516,9 @@ if (sb) {
 }
 
 // ---------- data: export / import
-function exportJson() {
+function exportJson(photos) {
   const strip = ({updated, deleted, ...r}) => r;
-  return JSON.stringify([...live(), ...species(), ...trips()].map(strip), null, 1);
+  return JSON.stringify([...[...live(), ...species(), ...trips()].map(strip), ...(photos || [])], null, 1);
 }
 $('dataBtn').addEventListener('click', () => { $('dataTxt').value = exportJson(); $('dataMsg').textContent = ''; show('dataOv'); });
 $('dataClose').addEventListener('click', () => hide('dataOv'));
@@ -1344,14 +1526,22 @@ $('copyBtn').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('dataTxt').value); $('dataMsg').textContent = 'Zkopírováno.'; }
   catch (e) { $('dataTxt').select(); $('dataMsg').textContent = 'Označeno – zkopíruj ručně.'; }
 });
-$('dlBtn').addEventListener('click', () => {
-  const blob = new Blob([exportJson()], {type:'application/json'});
+const toData = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+$('dlBtn').addEventListener('click', async () => {
+  const photos = [];
+  for (const sp of species()) if (sp.own && ownUrl.has(sp.id)) {
+    try { photos.push({kind:'photo', id:sp.id, data:await toData(await fetch(ownUrl.get(sp.id)).then(r => r.blob()))}); } catch (e) { $('dataMsg').textContent = 'Některou vlastní fotku se do zálohy nepodařilo přidat.'; }
+  }
+  const blob = new Blob([exportJson(photos)], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `mapa-prirody-zaloha-${new Date().toLocaleDateString('sv-SE')}.json`; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 });
-$('impBtn').addEventListener('click', () => {
-  let arr; try { arr = JSON.parse($('dataTxt').value); } catch (e) { $('dataMsg').textContent = 'Tohle není platný JSON.'; return; }
+$('impBtn').addEventListener('click', () => importText($('dataTxt').value));
+$('impFileBtn').addEventListener('click', () => $('impFile').click());
+$('impFile').addEventListener('change', async () => { const f = $('impFile').files[0]; $('impFile').value = ''; if (f) importText(await f.text()); });
+async function importText(txt) {
+  let arr; try { arr = JSON.parse(txt); } catch (e) { $('dataMsg').textContent = 'Tohle není platný JSON.'; return; }
   if (!Array.isArray(arr)) { $('dataMsg').textContent = 'Čekám seznam bodů v hranatých závorkách [ ].'; return; }
   let n = 0; const now = Date.now();
   for (const x of arr) {
@@ -1360,9 +1550,14 @@ $('impBtn').addEventListener('click', () => {
     if (cur && !cur.deleted && JSON.stringify({...cur, updated:0}) === JSON.stringify({...it, updated:0})) continue;
     it.updated = now + n; it.deleted = false; store[it.id] = it; dirty.add(it.id); n++;
   }
+  let ph = 0;
+  for (const x of arr) if (x && x.kind === 'photo' && store[x.id] && /^data:image\//.test(x.data || '')) {
+    try { const [head, b64] = x.data.split(','), bin = atob(b64);
+      await putOwn(x.id, new Blob([Uint8Array.from(bin, c => c.charCodeAt(0))], {type:head.slice(5).split(';')[0]})); ph++; } catch (e) {}
+  }
   linkSpecies(); persist(); render(); scheduleSync();
-  $('dataMsg').textContent = `Importováno ${n} ${plural(n,'záznam','záznamy','záznamů')}.`;
-});
+  $('dataMsg').textContent = `Importováno ${n} ${plural(n,'záznam','záznamy','záznamů')}${ph ? ` a ${ph} ${plural(ph,'fotka','fotky','fotek')}` : ''}.`;
+}
 
 // ---------- start
 markView();
@@ -1381,6 +1576,7 @@ async function start() {
   for (const id in store) { const it = clean(store[id]); if (it) store[id] = it; else delete store[id]; }
   linkSpecies(); persist();
   render(); idleBadge();
+  loadOwn().then(() => { if (ownUrl.size) renderAtlas(); }).catch(() => {});
   if (sb) { const {data} = await sb.auth.getSession(); session = data.session; renderAcct(); idleBadge(); if (session) sync(); }
 }
 start();

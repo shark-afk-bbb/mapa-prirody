@@ -185,6 +185,9 @@ aside{border-left:1px solid var(--line);display:flex;flex-direction:column;backg
 #list .tg2{color:var(--acc)}
 .linkbtn{border:0;background:transparent;color:var(--acc);font-weight:600;font-size:14px;padding:6px 0;min-height:36px}
 
+.hp{display:flex;flex-wrap:wrap;gap:6px}
+.hp button{min-height:42px;border:1px solid var(--line);border-radius:999px;background:transparent;font-size:14px;font-weight:600;padding:4px 14px}
+.hp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 /* atlas */
 main{position:relative}
 #atlas{display:none;position:absolute;inset:0;z-index:1200;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
@@ -211,8 +214,7 @@ main{position:relative}
 .card{position:relative;width:100%;height:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;overflow:hidden;padding:0;display:flex;flex-direction:column}
 .ph{display:grid;place-items:center;position:relative;aspect-ratio:4/3;width:100%;flex:none;overflow:hidden;background:color-mix(in srgb,var(--g) 22%,var(--panel))}
 .ph .ico{font-size:46px;line-height:1}
-.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ph.big{aspect-ratio:16/10}.ph.big .ico{font-size:84px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .badge{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:#17775a;border:2px solid #fff}
 .badge.want{background:#b85c00}
 .cb{padding:9px 11px 11px;display:flex;flex-direction:column;gap:2px;flex:1}
@@ -225,15 +227,32 @@ main{position:relative}
 .mbar i.now{outline:1.5px solid var(--ink)}
 #spBox{padding:0;position:relative}
 #spBox:focus{outline:0}
-.sb{padding:16px 20px 20px}
-.sb h2{margin:0 0 2px}.sb h3{font-size:16px;margin:20px 0 8px}
-.sb .seg{display:flex;margin-top:12px}
+#spOv .dlg{width:min(680px,100%)}
+.hdr{display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-areas:"a p" "b p";gap:4px 20px;padding:20px 68px 0 20px;align-content:start;grid-template-rows:auto 1fr}
+.ha{grid-area:a}.hb{grid-area:b}.hp2{grid-area:p}
+.hdr h2{margin:0 0 2px;font-size:24px}.hdr h3{font-size:16px;margin:12px 0 4px}
+.hdr .seg{display:flex;margin-top:14px}.env{margin:0 0 4px}
+.tax{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;margin:8px 0 0;font-size:14px}
+.tax dt{color:var(--mut)}.tax dd{margin:0;overflow-wrap:break-word}
+.ph.side{aspect-ratio:auto;min-height:140px;border-radius:12px}
+.ph.side .ico{position:absolute;font-size:60px}
+.ph.side img{position:relative;inset:auto;height:auto;max-height:320px;object-position:50% 20%}
+.fs{display:block;font-size:12px;color:var(--mut)!important;margin-top:4px;text-align:right}
+.red{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:wrap}
+.red b{color:#fff;border-radius:6px;padding:3px 8px;font-size:13px;min-width:36px;text-align:center}.red small{color:var(--mut)}
+.phed{display:flex;gap:14px;align-items:center;margin:12px 0 4px}.phed>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#ePrev{width:96px;height:96px;flex:none;border-radius:12px;overflow:hidden;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
+#ePrev img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.nrow{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;display:grid;gap:6px}
+@media(max-width:560px){.hdr{grid-template-columns:minmax(0,1fr) 38%;grid-template-areas:"a p" "b b";padding:16px 20px 0;gap:4px 14px}.hp2{margin-top:48px}.ph.side{min-height:110px}.ph.side img{max-height:230px}}
+.sb{padding:4px 20px 20px}
+.sb h3{font-size:16px;margin:20px 0 8px}
 .sb .bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
 .sb .bar span{font-size:11px;text-align:center;padding:5px 0;border-radius:4px;background:var(--line);color:var(--mut)}
 .sb .bar span.y{background:#0f7a48;color:#fff}
-.sb .tx{white-space:pre-wrap;margin:14px 0 6px}
-.sb a{color:var(--acc)}.sb .ln{margin:12px 0 0}
-.close{position:sticky;top:10px;float:right;margin:10px 10px -54px 0;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:rgb(16 35 44/.75);color:#fff;font-size:26px;line-height:1}
+.sb .tx{white-space:pre-wrap;margin:0 0 6px}
+.sb a,.hdr a{color:var(--acc)}.sb .ln{margin:12px 0 0}
+.close{position:sticky;top:10px;float:right;margin:10px 10px -54px 0;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgb(16 35 44/.75);color:#fff;font-size:26px;line-height:1}
 .pl{list-style:none;margin:0 0 8px;padding:0}
 .pl button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:9px 0;min-height:44px}
 .pl b,.pl small,.pickb b,.pickb small{display:block}.pl small,.pickb small{color:var(--mut);font-size:13px}
@@ -400,23 +419,36 @@ main{position:relative}
     <p class="hint">Stačí název a můžeš uložit. Zbytek doplníš kdykoli.</p>
     <label for="eLatin">Latinský název</label>
     <input id="eLatin" placeholder="např. Alcedo atthis" autocapitalize="off">
-    <button type="button" class="linkbtn" id="eFill">Doplnit popis a fotku z Wikipedie</button>
+    <button type="button" class="linkbtn" id="eFill">Doplnit údaje a fotku z internetu</button>
     <p class="hint" id="eMsg" role="status"></p>
-    <div class="g2">
-      <div><label for="eG">Skupina</label><select id="eG"></select></div>
-      <div><label for="eH">Prostředí</label><select id="eH"></select></div>
-    </div>
+    <div class="phed"><div id="ePrev"></div><div><b id="ePrevT"></b>
+      <button type="button" class="sm" id="eOwnBtn">Nahrát vlastní fotku</button>
+      <button type="button" class="linkbtn" id="eOwnDel">Vrátit fotku z internetu</button>
+      <button type="button" class="linkbtn" id="eWebDel">Odebrat fotku</button>
+      <input type="file" id="eFile" accept="image/*" hidden></div></div>
+    <label for="eG">Skupina</label><select id="eG"></select>
+    <label id="eHl">Prostředí (i více najednou)</label>
+    <div class="hp" id="eH" role="group" aria-labelledby="eHl"></div>
     <details id="eMoreBox"><summary>Další údaje</summary>
+      <label for="eOrder">Řád</label><input id="eOrder" placeholder="např. sovy (Strigiformes)">
+      <label for="eFamily">Čeleď</label><input id="eFamily" placeholder="např. puštíkovití (Strigidae)">
+      <label for="eGenus">Rod</label><input id="eGenus" placeholder="např. kalous (Asio)">
       <label>Měsíce, kdy se dá vidět</label>
       <div class="mp" id="eMonths"></div>
       <p class="hint">Když nic nevybereš, vezmou se měsíce z míst na mapě.</p>
-      <label for="eNote">Popis</label>
+      <label for="eNote">Popis (jak vypadá, hlavní znaky)</label>
       <textarea id="eNote" style="min-height:130px"></textarea>
+      <label>Zajímavosti</label>
+      <div id="eNotes"></div>
+      <button type="button" class="sm" id="eNoteAdd">+ Přidat zajímavost</button>
+      <label for="eIucn">Stupeň ohrožení ve světě (IUCN)</label><select id="eIucn"></select>
+      <label for="eIucnCz">Stupeň ohrožení v Česku</label><select id="eIucnCz"></select>
+      <div id="eWinterBox"><label for="eWinter">Zimoviště</label><textarea id="eWinter" placeholder="Kde druh zimuje, zda je stálý nebo tažný"></textarea></div>
       <label for="eTags">Štítky</label>
       <input id="eTags" placeholder="#noční #migrace" autocapitalize="off">
       <label for="eLink">Web (https://…)</label>
       <input id="eLink" type="url" placeholder="https://">
-      <label for="ePhoto">Fotka (adresa obrázku na webu)</label>
+      <label for="ePhoto">Adresa fotky z internetu</label>
       <input id="ePhoto" type="url" placeholder="https://">
     </details>
     <div class="da stick"><button type="button" class="btn" id="eCancel">Zrušit</button><button type="submit" class="btn pri">Uložit</button></div>
@@ -439,10 +471,9 @@ main{position:relative}
     <div data-for="priroda">
       <label for="fLatin">Latinský název</label>
       <input id="fLatin" placeholder="např. Loxodonta africana">
-      <div class="g2">
-        <div><label for="fG">Skupina</label><select id="fG"></select></div>
-        <div><label for="fH">Prostředí</label><select id="fH"></select></div>
-      </div>
+      <label for="fG">Skupina</label><select id="fG"></select>
+      <label id="fHl">Prostředí (i více najednou)</label>
+      <div class="hp" id="fH" role="group" aria-labelledby="fHl"></div>
     </div>
 
     <div data-for="historie">
@@ -560,12 +591,13 @@ main{position:relative}
 <div class="ov hide" id="dataOv" role="dialog" aria-modal="true" aria-labelledby="dataTitle">
   <div class="dlg">
     <h2 id="dataTitle">Data mapy</h2>
-    <p class="hint">Záloha všech bodů a zápisků. Sem můžeš také vložit data zkopírovaná z dřívější verze mapy a importovat je.</p>
+    <p class="hint">Záloha všech bodů, druhů a zápisků. Vlastní fotky jsou jen ve stažené záloze, ne v textu níže. Sem můžeš také vložit data zkopírovaná z dřívější verze mapy a importovat je.</p>
     <textarea id="dataTxt" style="min-height:200px;font-size:13px;font-family:ui-monospace,monospace" aria-label="Data JSON"></textarea>
     <p class="hint" id="dataMsg"></p>
     <div class="da">
       <button type="button" class="btn" id="dlBtn">Stáhnout zálohu</button>
       <button type="button" class="btn" id="copyBtn">Kopírovat</button>
+      <button type="button" class="btn" id="impFileBtn">Obnovit ze souboru</button><input type="file" id="impFile" accept=".json,application/json" hidden>
       <button type="button" class="btn" id="impBtn">Importovat vložené</button>
       <button type="button" class="btn pri" id="dataClose">Zavřít</button>
     </div>
